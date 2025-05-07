@@ -1,5 +1,12 @@
 import axios from "axios"
 
+interface Payer {
+    email: string;
+    identification: {
+      type: string;
+      number: string;
+    };
+}
 
 export async function postCredit(
     token: string,
@@ -8,10 +15,7 @@ export async function postCredit(
     totalComFrete: number,
     installments: number,
     description: string,
-    email: string,
-    identificationType: string,
-    identificationNumber: string,
-    selectedCardType: string,
+    payer: Payer,
     vendaId: string,
 ) {
     const body = {
@@ -21,14 +25,7 @@ export async function postCredit(
         transactionAmount: Number(totalComFrete).toFixed(2),
         installments: Number(installments),
         description,
-        payer: {
-            email,
-            identification: {
-                type: identificationType,
-                number: identificationNumber
-            }
-        },
-        payment_type_id: selectedCardType,
+        payer,
         vendaId,
     }
 

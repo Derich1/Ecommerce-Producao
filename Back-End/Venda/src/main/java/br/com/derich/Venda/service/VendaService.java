@@ -203,49 +203,6 @@ public class VendaService {
         }
     }
 
-    public PaymentMethodResponse getPaymentMethodsByBin(String bin) {
-        List<MercadoPagoPaymentMethod> methods = fetchPaymentMethodsFromMP(bin);
-        
-        String creditId = null;
-        String debitId = null;
-
-        for (MercadoPagoPaymentMethod method : methods) {
-            if ("credit_card".equals(method.paymentTypeId())) {
-                creditId = method.id();
-            } else if ("debit_card".equals(method.paymentTypeId())) {
-                debitId = method.id();
-            }
-        }
-
-        return new PaymentMethodResponse(
-            creditId != null && debitId != null,
-            creditId,
-            debitId
-        );
-    }
-
-    private List<MercadoPagoPaymentMethod> fetchPaymentMethodsFromMP(String bin) {
-        return webClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .scheme("https")
-                        .host("api.mercadopago.com")
-                        .path("/v1/payment_methods")
-                        .queryParam("bin", bin)
-                        .build())
-                .header("Authorization", "Bearer " + mercadoPagoAccessToken)
-                .retrieve()
-                .onStatus(HttpStatusCode::isError, response ->
-                        response.bodyToMono(String.class)
-                                .flatMap(errorBody -> Mono.error(new RuntimeException(
-                                        "Falha na comunicação com Mercado Pago: " +
-                                                response.statusCode() + " - " + errorBody
-                                )))
-                )
-                .bodyToMono(new ParameterizedTypeReference<List<MercadoPagoPaymentMethod>>() {})
-                .blockOptional()
-                .orElseThrow(() -> new RuntimeException("Nenhum método de pagamento encontrado para o BIN: " + bin));
-    }
-
     public Payment pix (PaymentPixRequestDTO request) throws MPException, MPApiException {
         MercadoPagoConfig.setAccessToken(mercadoPagoAccessToken);
 
