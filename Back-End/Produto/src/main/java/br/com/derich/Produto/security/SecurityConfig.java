@@ -15,22 +15,26 @@ import java.util.List;
 @Configuration
 public class SecurityConfig {
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(auth -> auth
-                        .anyRequest().permitAll()
-                )
-                .addFilterBefore(new JwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class)
-                .build();
-    }
+	@Bean
+	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+		return http
+		.cors(cors -> cors.configurationSource(corsConfigurationSource()))
+		.csrf(AbstractHttpConfigurer::disable)
+		.authorizeHttpRequests(auth -> auth
+			.requestMatchers("/produto/**").permitAll() // Libera rotas públicas
+			.anyRequest().authenticated() // Exige autenticação para outras rotas
+		)
+		.addFilterBefore(new JwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class)
+		.build();
+	}
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:5173")); // origem exata do frontend
+        config.setAllowedOrigins(List.of(
+			"http://voceperfumada.com.br",
+            		"https://voceperfumada.com.br" 
+		));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true); // se usa cookies/token

@@ -3,9 +3,9 @@ package br.com.derich.Produto.service;
 import br.com.derich.Produto.entity.Produto;
 import br.com.derich.Produto.repository.IProdutoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-
 import java.util.List;
 import java.util.Optional;
 
@@ -21,7 +21,7 @@ public class ProdutoService {
     }
 
     public List<Produto> listarProdutos() {
-        return produtoRepository.findAll();
+        return produtoRepository.findAll(Sort.by(Sort.Direction.ASC, "nome"));
     }
 
     public Produto buscarProdutoPorId(String id) {

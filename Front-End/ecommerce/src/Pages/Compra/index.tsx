@@ -68,9 +68,15 @@ const Compra: React.FC = () => {
   }));
 
   const boxes: Box[] = [
-    { id: 1, name: "Pequena", height: 6, width: 11, length: 16 },
-    { id: 2, name: "Média", height: 20, width: 13, length: 6 },
-    { id: 3, name: "Grande", height: 20, width: 14, length: 8 },
+    { id: 1, name: "a", height: 6, width: 11, length: 16 },
+    { id: 2, name: "b", height: 6, width: 13, length: 20 },
+    { id: 3, name: "c", height: 8, width: 14, length: 20 },
+    { id: 4, name: "d", height: 8, width: 11, length: 16 },
+    { id: 5, name: "e", height: 10, width: 11, length: 16 },
+    { id: 6, name: "f", height: 10, width: 14, length: 20 },
+    { id: 7, name: "g", height: 10, width: 15, length: 24 },
+    { id: 8, name: "h", height: 15, width: 15, length: 15 },
+    { id: 9, name: "i", height: 20, width: 20, length: 20 }
   ];
 
   const [packagingResult, setPackagingResult] = useState<Package | null>(null);
@@ -196,7 +202,7 @@ const Compra: React.FC = () => {
     try {
       // Criação da venda
       const { data: vendaResponse } = await axios.post(
-        "http://localhost:8083/venda/criar",
+        `/venda/criar`,
         vendaDTO,
         { headers: { "Content-Type": "application/json" } }
       );
@@ -218,6 +224,7 @@ const Compra: React.FC = () => {
       dispatch(setPreferenceId(vendaResponse.preferenceId));
       dispatch(setTotal(totalPrice / 100));
       dispatch(setPesoTotal(peso));
+      console.log("PreferenceId: ", vendaResponse.preferenceId)
 
       // Validação do empacotamento
       if (!packagingResult) {
@@ -235,15 +242,17 @@ const Compra: React.FC = () => {
       };
 
       const response = await axios.post(
-        "http://localhost:8083/venda/calcularFrete",
+        `/venda/calcularFrete`,
         freteRequest,
         { headers: { "Content-Type": "application/json" } }
       );
       dispatch(setFretes(response.data));
+      console.log(response.data)
       navigate("/pagamento");
     } catch (error: any) {
-      setCepError("Erro ao processar a compra. Tente novamente.");
-      console.error("Erro ao calcular frete:", error.response?.data || error.message);
+      const backendMsg = error.response?.data?.erro || "Erro ao processar a compra. Tente novamente.";
+      alert(backendMsg);
+      console.error("Erro ao finalizar compra:", error.response?.data || error.message);
     }
   };
 

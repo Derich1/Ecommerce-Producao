@@ -2,6 +2,7 @@ package br.com.derich.Venda.controller;
 
 import br.com.derich.DTO.VendaDTO;
 import br.com.derich.Venda.DTO.PagamentoCartaoRequestDTO;
+import br.com.derich.Venda.DTO.PaymentMethodResponse;
 import br.com.derich.Venda.DTO.PaymentPixRequestDTO;
 import br.com.derich.Venda.DTO.PaymentResponseDTO;
 import br.com.derich.Venda.DTO.melhorenvio.*;
@@ -30,8 +31,8 @@ import org.springframework.web.bind.annotation.*;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.stream.Stream;
 
+@CrossOrigin(origins = {"https://voceperfumada.com.br", "https://www.voceperfumada.com.br"}, allowedHeaders = "*")
 @RestController
 @RequestMapping("/venda")
 public class VendaController {
@@ -62,13 +63,10 @@ public class VendaController {
         this.vendaRepository = vendaRepository;
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/criar")
     public ResponseEntity<?> criarVenda(@Valid @RequestBody VendaDTO vendaDTO) {
 
         Venda venda = vendaService.salvarVenda(vendaDTO);
-
-//        rabbitTemplate.convertAndSend(QUEUE_NAME, vendaDTO);
 
         // Criar a preferência de pagamento no Mercado Pago
         try {
@@ -100,9 +98,9 @@ public class VendaController {
                     )
                     .backUrls(
                             PreferenceBackUrlsRequest.builder()
-                                    .success("http://localhost:80/sucesso")
-                                    .failure("http://localhost:80/falha")
-                                    .pending("http://localhost:80/pendente")
+                                    .success("https://voceperfumada.com.br/sucesso")
+                                    .failure("https://voceperfumada.com.br/falha")
+                                    .pending("https://voceperfumada.com.br/pendente")
                                     .build()
                     )
                     .autoReturn("approved")
@@ -121,15 +119,16 @@ public class VendaController {
             ));
 
         } catch (MPException ex) {
-            ex.printStackTrace();
+            return ResponseEntity
+            	.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            	.body(Map.of("erro", "Erro no Mercado Pago: " + ex.getMessage()));
         } catch (MPApiException e) {
-            throw new RuntimeException(e);
+            return ResponseEntity
+            	.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            	.body(Map.of("erro", "Erro na API do Mercado Pago: " + e.getMessage() + e.getApiResponse().getContent()));
         }
-
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PutMapping("/{id}")
     public ResponseEntity<?> atualizarVenda(@PathVariable String id, @RequestBody VendaDTO vendaDTO) {
         try {
@@ -140,14 +139,23 @@ public class VendaController {
         }
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/processarPagamento")
     public ResponseEntity<PaymentResponseDTO> processarPagamento(@RequestBody PagamentoCartaoRequestDTO pagamentoCartaoRequestDTO) throws Exception {
         PaymentResponseDTO payment = vendaService.processarPagamento(pagamentoCartaoRequestDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(payment);
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
+    @GetMapping("/bin")
+    public ResponseEntity<?> getPaymentMethodsByBin(@RequestParam String bin) {
+        try {
+            PaymentMethodResponse response = vendaService.getPaymentMethodsByBin(bin);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
+
     @GetMapping("/pedidos")
     public ResponseEntity<Page<Venda>> mostrarVendas(String email, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
 
@@ -158,7 +166,6 @@ public class VendaController {
         return ResponseEntity.ok(vendas);
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/pix")
     public ResponseEntity<?> pix(@RequestBody PaymentPixRequestDTO request) {
 
@@ -182,7 +189,7 @@ public class VendaController {
                 ));
         } catch (MPApiException ex) {
             return ResponseEntity.status(ex.getStatusCode())
-            .body(Map.of("error", ex.getMessage()));
+            .body(Map.of("error", ex.getMessage() + ex.getApiResponse().getContent()));
             } catch (Exception ex) {
             ex.printStackTrace(); // Isso aparecerá nos logs do servidor
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -192,7 +199,6 @@ public class VendaController {
 
     // Melhor envio
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/calcularFrete")
     public ResponseEntity<?> calcularFrete(@RequestBody FreteRequest request) throws IOException, InterruptedException {
         String resposta = vendaService.calcularFrete(request);
@@ -200,7 +206,6 @@ public class VendaController {
         return ResponseEntity.ok(resposta);
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/inserirFrete")
     public ResponseEntity<?> inserirFrete(@RequestBody EntregaRequest request) throws IOException, InterruptedException {
         String resposta = vendaService.inserirFretesNoCarrinhoMelhorEnvio(request);
@@ -208,7 +213,6 @@ public class VendaController {
         return ResponseEntity.ok(resposta);
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/comprarFrete")
     public ResponseEntity<?> comprarFrete(@RequestBody String idVenda) {
         try {
@@ -227,7 +231,6 @@ public class VendaController {
         }
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/gerarEtiqueta")
     public ResponseEntity<?> gerarEtiqueta(@RequestBody String idVenda) {
         try {
@@ -246,7 +249,6 @@ public class VendaController {
         }
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/imprimirEtiqueta")
     public ResponseEntity<?> imprimirEtiqueta(@RequestBody String idVenda) {
         try {

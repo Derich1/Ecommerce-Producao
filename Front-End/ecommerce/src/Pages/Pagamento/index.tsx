@@ -29,6 +29,13 @@ interface Endereco {
   complemento?: string;
 }
 
+type CardType = 'credit' | 'debit' | null;
+type PaymentMethods = {
+  creditId?: string;
+  debitId?: string;
+};
+type InitialPaymentType = 'card' | 'pix';
+
 const Pagamento: React.FC = () => {
 
   const [endereco, setEndereco] = useState<Endereco>({
@@ -41,16 +48,15 @@ const Pagamento: React.FC = () => {
     complemento: ""
   });
 
-  type PaymentMethod = 'credit_card' | 'debit_card' | 'pix';
-
   const navigate = useNavigate();
   const cardFormRef = useRef<any>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const packages = useSelector((state: RootState) => state.package.package)
-  const [selectedPaymentType, setSelectedPaymentType] = useState<PaymentMethod>();
   const vendaId = useSelector((state: RootState) => state.venda.vendaId);
   const mercadoPagoTeste = import.meta.env.VITE_MERCADOPAGO;
-
+  const [dualCard, setDualCard] = useState(false);
+  const [selectedCardType, setSelectedCardType] = useState<CardType>(null);
+  const [availableMethods, setAvailableMethods] = useState<PaymentMethods>({});
   if (!packages) return
 
   const fretes = useSelector((state: RootState) => state.frete.fretes)
@@ -75,9 +81,18 @@ const Pagamento: React.FC = () => {
   const [cleanValueType, setCleanValueType] = useState("")
   const [selectedInstallment, setSelectedInstallment] = useState<{ parcelas: string; valorTotal: string } | null>(null);
   const selectedInstallmentRef = useRef<{ parcelas: string; valorTotal: string } | null>(null);
+  const dualCardRef = useRef<boolean>(dualCard);
+  const availableMethodsRef = useRef<PaymentMethods>(availableMethods);
+  const [initialPaymentType, setInitialPaymentType] = useState<InitialPaymentType>()
 
   // "Produto A (Quantidade: 2), Produto B (Quantidade: 1), Produto C (Quantidade: 5)"
   const description = produtos.map(produto => `${produto.nome} (Quantidade: ${produto.quantidade})`).join(', ');
+
+
+  useEffect(() => { dualCardRef.current = dualCard; }, [dualCard]);
+  useEffect(() => { availableMethodsRef.current = availableMethods; }, [availableMethods]);
+  const selectedCardTypeRef = useRef<CardType>(selectedCardType);
+  useEffect(() => { selectedCardTypeRef.current = selectedCardType; }, [selectedCardType]);
 
   // O mercadopago pega o valor diretamente da DOM, para enviar sem formatacao 
   // e com o usuario visualizando ele formatado eu escolhi criar um input invisivel para o mercadopago 
@@ -187,20 +202,154 @@ const Pagamento: React.FC = () => {
     };
   }, [mercadoPagoTeste]);
   
+  const checkBin = async (bin: string) => {
+    try {
+      const response = await axios.get(`/venda/bin?bin=${bin}`); // Crie esta rota no seu backend
+      const { creditId, debitId, dualCard } = response.data; // nomes conforme seu PaymentMethodResponse
+
+      availableMethodsRef.current = { creditId, debitId };
+      dualCardRef.current = dualCard;
+
+      console.log('BIN response.data:', response.data);
+      setAvailableMethods({
+        creditId,
+        debitId
+      });
+      
+      setDualCard(dualCard);
+      setSelectedCardType(null); // Resetar seleção ao mudar BIN
+    } catch (error) {
+      console.error('Erro ao verificar BIN:', error);
+    }
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+          
+    if (!freteSelecionado) {
+      toast.error("Por favor, selecione uma opção de frete");
+      return;
+    }
+  
+    if (!cardFormRef.current) return;
+  
+    const cardFormData = cardFormRef.current!.getCardFormData();
+    const isDual = dualCardRef.current;
+    const methods = availableMethodsRef.current;
+    const selectedType = selectedCardTypeRef.current;  // <— aqui
+
+    if (!cardFormData || !cardFormData.paymentMethodId || !cardFormData.token) {
+      console.warn("Dados do formulário incompletos");
+      return;
+    }
+  
+    const {
+      issuerId: issuer_id,
+      cardholderEmail: email,
+      token,
+      installments,
+      identificationType,
+      identificationNumber,
+    } = cardFormData;
+  
+    const isDualMode = isDual || dualCardRef.current;
+
+    // Determina o método de pagamento selecionado com base nas condições abaixo:
+    // - Se estiver em modo dual (isDual ou dualCardRef.current) e o tipo de cartão (selectedCardType) estiver definido:
+    //    - Se o tipo for 'credit', usa o creditId disponível (prioriza o da ref, senão usa o do fallback methods).
+    //    - Se for 'debit', faz o mesmo para debitId.
+    // - Caso não esteja em modo dual ou não haja tipo de cartão selecionado, usa o paymentMethodId atual do formulário.
+    const selectedPaymentMethodId = isDualMode && selectedCardType
+      ? selectedCardType === 'credit'
+        ? availableMethodsRef.current?.creditId ?? methods.creditId
+        : availableMethodsRef.current?.debitId ?? methods.debitId
+      : cardFormData.paymentMethodId;
+
+  
+      console.log("#### Refs no submit ####");
+      console.log("dualCardRef =", isDual);
+      console.log("availableMethodsRef =", methods);
+      console.log("selectedPaymentMethodId =", selectedPaymentMethodId);
+  
+    if (!selectedPaymentMethodId) {
+      toast.error('Selecione o tipo de transação');
+      return;
+    }
+    if (isDualMode && !selectedType) {
+      toast.error('Selecione crédito ou débito');
+      return;
+    }
+  
+    const totalComFreteNumber = isNaN(Number(totalComFrete)) ? 0 : Number(totalComFrete);
+  
+    const valorTotalNumber = Number(
+      (selectedInstallment?.valorTotal || selectedInstallmentRef.current?.valorTotal || totalComFreteNumber)
+    );
+
+    let status = "";
+    try {
+      const response = await postCredit(
+        token,
+        issuer_id,
+        selectedPaymentMethodId,
+        valorTotalNumber,
+        Number(installments),
+        description,
+        email,
+        identificationType,
+        identificationNumber,
+        selectedCardType === 'credit' ? 'credit_card' : 'debit_card',
+        vendaId,
+      );
+      status = response.data.status;
+  
+      const entregaRequest = {
+        toPostalCode: cep,
+        toName: usuario?.nome,
+        toPhone: usuario?.telefone,
+        toAddress: endereco.logradouro,
+        toCity: endereco.cidade,
+        toDocument: usuario?.numeroDocumento,
+        toNumber: endereco.numero,
+        toDistrict: endereco.bairro,
+        toComplemento: endereco.complemento,
+        receipt: true,
+        ownHand: false,
+        reverse: false,
+        nonCommercial: false,
+        insuranceValue: 1,
+        service: freteSelecionado?.id,
+        productName: produtos.map(p => p.nome),
+        productQuantity: produtos.map(p => p.quantidade),
+        productUnitaryValue: produtos.map(p => p.precoEmCentavos),
+        volume: {
+          height: packages.height,
+          width: packages.width,
+          length: packages.length,
+          weight: packages.weight
+        },
+        vendaId: vendaId
+      };
+  
+      await axios.post(`/venda/inserirFrete`, entregaRequest);
+      dispatch(clearCart());
+      navigate(`/status/${status}`);
+    } catch (error) {
+      navigate(`/status/${status}`);
+      console.error("Erro no pagamento:", error);
+    }
+  }
 
   // Inicializa o cardForm apenas para crédito ou débito
   useLayoutEffect(() => {
 
     let isMounted = true;
 
-    if (!selectedPaymentType || selectedPaymentType === "pix") return;
+    if (initialPaymentType !== 'card') return;
 
     const initCardForm = async () => {
 
-      if (cardFormRef.current) {
-        cardFormRef.current.unmount();
-        cardFormRef.current = null;
-      }
+      if (cardFormRef.current) return;
 
       if (!window.MercadoPago) {
         await loadMercadoPago();
@@ -211,6 +360,8 @@ const Pagamento: React.FC = () => {
       if (!isMounted || !formRef.current) return;
 
       if (!endereco.numero) return;
+
+      
 
       cardFormRef.current = mp.cardForm({
         amount: totalComFrete.toString(),
@@ -231,120 +382,20 @@ const Pagamento: React.FC = () => {
           onFormMounted: (error: any) => {
             if (error) return console.warn("Erro ao montar o formulário:", error);
           },
-          onSubmit: async (event: React.FormEvent) => {
-            event.preventDefault();
-
-            if (!freteSelecionado) {
-              toast.error("Por favor, selecione uma opção de frete");
-              return;
-            }
-
-            if (!cardFormRef.current) return;
-
-            const cardFormData = cardFormRef.current.getCardFormData();
-            if (!cardFormData || !cardFormData.paymentMethodId || !cardFormData.token) {
-              console.warn("Dados do formulário incompletos");
-              return;
-            }
-
-            const {
-              paymentMethodId: payment_method_id,
-              issuerId: issuer_id,
-              cardholderEmail: email,
-              token,
-              installments,
-              identificationType,
-              identificationNumber, // valor do cardForm
-            } = cardFormData;
-
-            const totalComFreteNumber = isNaN(Number(totalComFrete)) ? 0 : Number(totalComFrete);
-
-            // Levando em consideração o parcelamento também.
-            const valorTotalNumber = Number(
-              (selectedInstallment?.valorTotal || selectedInstallmentRef.current?.valorTotal || totalComFreteNumber)
-            );
-            
-            // Quantidade de parcelas
-            // const installmentsNumber = isNaN(Number(installments)) ? 1 : Number(installments);
-
-            try {
-              let status = ""
-              if (selectedPaymentType === 'credit_card'){
-                const response = await postCredit(
-                  token,
-                  issuer_id,
-                  payment_method_id,
-                  valorTotalNumber,
-                  Number(installments),
-                  description,
-                  email,
-                  identificationType,
-                  identificationNumber,
-                  selectedPaymentType,
-                  vendaId,
-                );
-                status = response.data.status;
-              }
-              
-              if (selectedPaymentType === 'debit_card'){
-                const response = await postCredit(
-                  token,
-                  issuer_id,
-                  payment_method_id,
-                  totalComFrete,
-                  Number(installments),
-                  description,
-                  email,
-                  identificationType,
-                  identificationNumber,
-                  selectedPaymentType,
-                  vendaId,
-                );
-                status = response.data.status;
-              }
-
-              const entregaRequest = {
-                toPostalCode: cep,
-                toName: usuario?.nome,
-                toPhone: usuario?.telefone,
-                toAddress: endereco.logradouro,
-                toCity: endereco.cidade,
-                toDocument: usuario?.numeroDocumento,
-                toNumber: endereco.numero,
-                toDistrict: endereco.bairro,
-                toComplemento: endereco.complemento,
-                receipt: true,
-                ownHand: false,
-                reverse: false,
-                nonCommercial: false,     
-                insuranceValue: 1,
-                service: freteSelecionado?.id,
-                productName: produtos.map(p => p.nome),
-                productQuantity: produtos.map(p => p.quantidade),
-                productUnitaryValue: produtos.map(p => p.precoEmCentavos),
-                volume: {
-                  height: packages.height,
-                  width: packages.width,
-                  length: packages.length,
-                  weight: packages.weight
-                }
-                ,
-                vendaId: vendaId
-              };
-
-              await axios.post("http://localhost:8083/venda/inserirFrete", entregaRequest)
-              dispatch(clearCart())
-              navigate(`/status/${status}`);
-            } catch (error) {
-              console.error("Erro no pagamento:", error);
-            }
-          },
+          onSubmit: handleSubmit,
           onFetching: () => {
             const progressBar = document.querySelector(".progress-bar");
             progressBar?.removeAttribute("value");
             return () => {
               progressBar?.setAttribute("value", "0");
             };
+          },
+          onBinChange: (event: any) => {
+            console.log("checkBin chamado");
+            console.log("onBinChange event:", event); // adicione isto
+            if (event >= 6) {
+              checkBin(event.substring(0, 6));
+            }
           },
         },
       });
@@ -361,29 +412,7 @@ const Pagamento: React.FC = () => {
         cardFormRef.current = null;
       }
     }
-  }, [selectedPaymentType, totalComFrete, vendaId, mercadoPagoTeste, navigate]);
-
-  type PaymentType = 'credit_card' | 'debit_card' | 'pix';
-
-  const handleSetPaymentType = (type: PaymentType) => {
-    const errors: string[] = [];
-
-    if (!freteSelecionado) {
-      errors.push("Selecione uma opção de frete primeiro");
-    }
-
-    if (!endereco?.numero) {
-      errors.push("Preencha o número da sua residência");
-    }
-
-    if (errors.length > 0) {
-      errors.forEach(msg => toast.error(msg));
-      return;
-    }
-
-    setSelectedPaymentType(type);
-  };
-
+  }, [initialPaymentType, totalComFrete, vendaId, mercadoPagoTeste, navigate]);
 
   // Handler genérico para alteração dos campos (exceto número)
   const handleEnderecoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -596,36 +625,70 @@ const Pagamento: React.FC = () => {
         {/* Seleção de Pagamento */}
         <div className="bg-white p-6 rounded-xl shadow-sm">
           <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">Pagamento</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-8">
-            {(['credit_card', 'debit_card', 'pix'] as const).map((type) => (
-            <button
-              key={type}
-              onClick={() => handleSetPaymentType(type)}
-              className={`p-3 rounded-lg text-sm font-medium transition-colors ${
-                selectedPaymentType === type
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              {type === 'credit_card' && 'Cartão de Crédito'}
-              {type === 'debit_card' && 'Cartão de Débito'}
-              {type === 'pix' && 'PIX'}
+          <div className="grid grid-cols-2 gap-2 mb-8">
+            <button onClick={() => {
+              if (!freteSelecionado) { toast.error("Selecione frete"); return; }
+              if (!endereco.numero) { toast.error("Preencha o número"); return; }
+              setInitialPaymentType('card');
+              } 
+            }
+              className={initialPaymentType==='card'? 'btn-selected':'btn'}>
+              Cartão
             </button>
-             ))}
+            <button onClick={() => {
+                  if (!freteSelecionado) { toast.error("Selecione frete"); return; }
+                  if (!endereco.numero) { toast.error("Preencha o número"); return; }
+                  setInitialPaymentType('pix');
+                }
+              }
+              className={initialPaymentType==='pix'? 'btn-selected':'btn'}>
+              PIX
+            </button>
           </div>
 
+          {dualCard && (
+          <div className="mb-4 p-3 bg-gray-50 rounded-lg">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Tipo de transação:
+            </label>
+            <div className="flex gap-4">
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="cardType"
+                  value="credit"
+                  checked={selectedCardType === 'credit'}
+                  onChange={() => setSelectedCardType('credit')}
+                  className="h-4 w-4 text-blue-600"
+                />
+                <span className="text-gray-700">Crédito</span>
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="cardType"
+                  value="debit"
+                  checked={selectedCardType === 'debit'}
+                  onChange={() => setSelectedCardType('debit')}
+                  className="h-4 w-4 text-blue-600"
+                />
+                <span className="text-gray-700">Débito</span>
+              </label>
+            </div>
+          </div>
+        )}
+
           {/* Renderiza o formulário de pagamento de acordo com o método selecionado */}
-          {selectedPaymentType === "pix" ? (
+          {initialPaymentType === "pix" ? (
             <PixPaymentForm />
           ) : (
             <form
               id="form-checkout"
               ref={formRef}
               className={`bg-white p-6 rounded-lg shadow-lg space-y-4 ${
-                selectedPaymentType ? "visible" : "invisible"
+                initialPaymentType ? "visible" : "invisible"
               }`}
             >
-              <span>5031 4332 1540 6351</span>
               <div id="form-checkout__cardNumber" className="h-10 border p-2 rounded"></div>
               <div id="form-checkout__expirationDate" className="h-10 border p-2 rounded"></div>
               <div id="form-checkout__securityCode" className="h-10 border p-2 rounded"></div>
@@ -634,7 +697,7 @@ const Pagamento: React.FC = () => {
               <select
                 id="form-checkout__installments"
                 className={`w-full border p-2 rounded ${
-                  selectedPaymentType === "credit_card" ? "" : "hidden"
+                  initialPaymentType === "card" && !dualCard ? "" : dualCard ? "hidden" : ""
                 }`}
               ></select>
               <select id="form-checkout__identificationType" value={cleanValueType} onChange={handleIdentificationTypeChange} className="w-full border p-2 rounded"></select>

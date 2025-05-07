@@ -7,7 +7,6 @@ import { useNavigate } from "react-router-dom";
 import { RootState } from "../../Redux/store";
 
 
-
 const Pagamento: React.FC = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -59,7 +58,7 @@ const Pagamento: React.FC = () => {
           },
           dateOfExpiration: dateOfExpiration.toISOString(),
         };
-        const response = await axios.post(`http://localhost:8083/venda/pix`, payload);
+        const response = await axios.post(`/venda/pix`, payload);
     
         setPixData({
           qrCode: response.data.pix_data.qr_code,

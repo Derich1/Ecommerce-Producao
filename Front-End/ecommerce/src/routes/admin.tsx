@@ -8,7 +8,7 @@ import { DataProvider, UpdateParams, UpdateResult, RaRecord } from "react-admin"
 import { authProvider } from "../AuthProvider";
 import CustomLoginPage from "../CustomLandingPage";
 
-const apiUrl = "http://localhost:8082/produto";
+const apiUrl = `/produto`;
 
 const dataProvider: DataProvider = {
   ...simpleRestProvider(apiUrl),

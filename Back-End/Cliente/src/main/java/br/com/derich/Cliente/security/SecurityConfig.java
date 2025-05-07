@@ -39,15 +39,18 @@ public class SecurityConfig {
                         .requestMatchers("/cliente/login", "/cliente/cadastrar", "/cliente/perfil", "/cliente/favoritos", "/admin/login").permitAll() // Permite login sem autenticação
                         .anyRequest().authenticated() // Todas as outras rotas precisam de autenticação
                 )
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class) // Adiciona o filtro apenas em rotas protegidas
-                .httpBasic(Customizer.withDefaults());
-
+                //.addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class) // Adiciona o filtro apenas em rotas protegidas
+		.formLogin(AbstractHttpConfigurer::disable)
+        	.httpBasic(AbstractHttpConfigurer::disable);
         return http.build();
     }
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of("*")); // 🔹 Permite qualquer origem
+        configuration.setAllowedOrigins(List.of(
+			"http://voceperfumada.com.br",
+			"https://voceperfumada.com.br"
+		));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Cache-Control", "Content-Type"));
         configuration.setAllowCredentials(true);

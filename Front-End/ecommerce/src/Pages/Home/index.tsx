@@ -37,7 +37,7 @@ export default function Home() {
 
     const fetchProducts = async () => {
         try {
-          const response = await axios.get<Product[]>("http://localhost:8082/produto");
+          const response = await axios.get<Product[]>(`/produto`);
           dispatch(setProducts(response.data))
           setLoading(false);
         } catch (err: any) {

@@ -1,5 +1,6 @@
 import axios from "axios"
 
+
 export async function postCredit(
     token: string,
     issuer_id: string,
@@ -10,13 +11,13 @@ export async function postCredit(
     email: string,
     identificationType: string,
     identificationNumber: string,
-    selectedPaymentType: string,
+    selectedCardType: string,
     vendaId: string,
 ) {
     const body = {
         token,
-        issuer_id,
-        payment_method_id,
+        issuerId: issuer_id,
+        paymentMethodId: payment_method_id,
         transactionAmount: Number(totalComFrete).toFixed(2),
         installments: Number(installments),
         description,
@@ -27,12 +28,13 @@ export async function postCredit(
                 number: identificationNumber
             }
         },
-        payment_type_id: selectedPaymentType,
+        payment_type_id: selectedCardType,
         vendaId,
     }
 
+    console.log("Dados enviados para o backend:", body);
 
-    return await axios.post("http://localhost:8083/venda/processarPagamento", body, {
+    return await axios.post(`/venda/processarPagamento`, body, {
         headers: {
             "Content-Type": "application/json",
         },

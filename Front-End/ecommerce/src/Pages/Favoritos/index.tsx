@@ -60,7 +60,7 @@ const Favoritos = () => {
     }
 
     try {
-      const response = await axios.get<Product[]>("http://localhost:8081/cliente/favoritos", {
+      const response = await axios.get<Product[]>(`/cliente/favoritos`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -90,7 +90,7 @@ const Favoritos = () => {
     try {
       if (product.isFavorited) {
         await axios.delete(
-          `http://localhost:8081/cliente/favoritos`,
+          `/cliente/favoritos`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -105,7 +105,7 @@ const Favoritos = () => {
         localStorage.setItem("favoritos", JSON.stringify(updatedFavoritos)); // Atualiza no localStorage
       } else {
         await axios.post(
-          `http://localhost:8081/cliente/${email}/favorito/${product.id}`,
+          `/cliente/${email}/favorito/${product.id}`,
           {},
           {
             headers: {

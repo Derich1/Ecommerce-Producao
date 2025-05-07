@@ -42,6 +42,7 @@ public class WebHookController {
             }
 
             String pagamentoIdStr = String.valueOf(data.get("id"));
+            logger.info("ID extraído de data.id: {}", pagamentoIdStr);
             Long pagamentoId = Long.parseLong(pagamentoIdStr);
 
             PaymentClient client = new PaymentClient();

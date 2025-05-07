@@ -5,7 +5,9 @@ networks:
 
 services:
   service-discovery:
-    image: service-discovery
+    build: 
+      context: ./ServiceDiscovery
+    image: servicediscovery
     pull_policy: never
     container_name: "ecommerce-service-discovery"
     networks:
@@ -30,11 +32,12 @@ services:
     networks:
       - ecommerce-net
     ports:
-      - "80:80"  # A aplicação será servida na porta 80
+      - "8084:80"  # A aplicação será servida na porta 80
     env_file:
       - .env
-
   cliente:
+    build:
+      context: ./Cliente
     image: cliente
     pull_policy: never
     container_name: "ecommerce-cliente"
@@ -51,8 +54,9 @@ services:
     depends_on:
       - service-discovery
       - ecommerce-mongo-database
-
   produto:
+    build:
+      context: ./Produto
     image: produto
     pull_policy: never
     container_name: "ecommerce-produto"
@@ -69,8 +73,9 @@ services:
     depends_on:
       - service-discovery
       - ecommerce-mongo-database
-
   venda:
+    build:
+      context: ./Venda
     image: venda
     pull_policy: never
     container_name: "ecommerce-venda"
@@ -87,6 +92,5 @@ services:
     depends_on:
       - service-discovery
       - ecommerce-mongo-database
-
-volumes:
+volumes: 
   mongo_data:

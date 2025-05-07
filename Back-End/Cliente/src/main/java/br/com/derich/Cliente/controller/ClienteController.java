@@ -1,6 +1,5 @@
 package br.com.derich.Cliente.controller;
 
-import br.com.derich.Cliente.util.EmailSender;
 import br.com.derich.Cliente.dto.*;
 import br.com.derich.Cliente.entity.Cliente;
 import br.com.derich.Cliente.service.ClienteService;
@@ -15,7 +14,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.security.SecureRandom;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -27,9 +25,6 @@ public class ClienteController {
 
     @Autowired
     private ClienteService clienteService;
-
-    @Autowired
-    private EmailSender emailSender;
 
     @Autowired
     private JwtService jwtService;
@@ -58,22 +53,19 @@ public class ClienteController {
         try {
             Cliente cliente = clienteService.cadastrarCliente(data);
 
-            // Adicionando a variável o email recebido no cadastro do cliente
-            String email = data.email();
-
-            // Gerando código aleatório para enviar para o email do cliente para verificação
-            String codigo = gerarCodigoAleatorio();
-
-            emailSender.sendVerificationEmail(email, codigo);
-
-
             // Gerar token JWT após o cadastro
             String token = jwtService.generateToken(cliente);
 
             // Retornar o token no JSON de resposta
             Map<String, String> response = new HashMap<>();
             response.put("message", "Cliente cadastrado com sucesso!");
-            response.put("token", token);
+	    response.put("token", token);
+	    response.put("id", cliente.getId());
+            response.put("nome", cliente.getName());
+	    response.put("email", cliente.getEmail());
+	    response.put("numeroDocumento", cliente.getNumeroDocumento());
+	    response.put("telefone", cliente.getTelefone());
+	    response.put("datanascimento", cliente.getDatanascimento());
 
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException e) {
@@ -157,10 +149,4 @@ public class ClienteController {
         return ResponseEntity.created(URI.create("/clientes/" + admin.getId())).body(admin);
     }
 
-    private String gerarCodigoAleatorio() {
-        // Usando SecureRandom para gerar um código seguro
-        SecureRandom random = new SecureRandom();
-        int codigo = random.nextInt(900000) + 100000; // Gera um número entre 100000 e 999999
-        return String.valueOf(codigo);
-    }
 }

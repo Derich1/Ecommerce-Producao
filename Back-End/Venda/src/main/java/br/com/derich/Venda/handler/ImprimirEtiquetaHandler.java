@@ -71,7 +71,7 @@ public class ImprimirEtiquetaHandler implements IEtapaProcessamento {
     }
 
     public String imprimirEtiquetas(String id) throws IOException, InterruptedException {
-        String urlRequisicao = "https://sandbox.melhorenvio.com.br/api/v2/me/shipment/print";
+        String urlRequisicao = "https://melhorenvio.com.br/api/v2/me/shipment/print";
 
         String jsonBody = String.format("""
             {

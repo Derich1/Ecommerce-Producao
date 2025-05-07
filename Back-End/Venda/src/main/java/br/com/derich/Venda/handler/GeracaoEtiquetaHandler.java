@@ -67,7 +67,7 @@ public class GeracaoEtiquetaHandler implements IEtapaProcessamento {
             maxAttemptsExpression = "${app.retry.max-attempts}",
             backoff = @Backoff(delayExpression = "${app.retry.delay-ms}"))
     public String geracaoDeEtiquetas(String id) throws IOException, InterruptedException {
-        String urlRequisicao = "https://sandbox.melhorenvio.com.br/api/v2/me/shipment/generate";
+        String urlRequisicao = "https://melhorenvio.com.br/api/v2/me/shipment/generate";
 
         String jsonBody = String.format("""
             {

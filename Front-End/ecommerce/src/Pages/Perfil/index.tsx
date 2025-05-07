@@ -30,8 +30,8 @@ interface Venda {
   enderecoEntrega: string;
   metodoPagamento: string;
   status: string;
+  statusPagamento: string;
 }
-
 
 const Perfil: React.FC = () => {
 
@@ -50,6 +50,7 @@ const Perfil: React.FC = () => {
     const telefone = useSelector((state: RootState) => state.user.user?.telefone)
     const { token } = useAuth()
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const PAGE_SIZE = 10;
 
     const paymentMethods: any = {
       credit_card: "Cartão de Crédito",
@@ -58,8 +59,11 @@ const Perfil: React.FC = () => {
       pix: "Pix"
     };
 
-    const capitalizeFirstLetter = (string: string) => {
-      return string.charAt(0).toUpperCase() + string.slice(1).toLowerCase();
+    const status: any = {
+      rejected: "Recusado",
+      approved: "Aprovado",
+      in_process: "Processando pagamento",
+      pending: "Pendente"
     };
 
     const formatId = (id: any) => {
@@ -75,19 +79,10 @@ const Perfil: React.FC = () => {
 
     const { user } = useAuth()
 
-    useEffect(() => {
-      if (activeTab === "pedidos") {
-        handlePedidos();
-      }
-    }, [activeTab]);
-
     const showMore = () => {
-      if (hasMore) {
-        setPage((prevPage) => prevPage + 1); // Incrementa o número da página
-      }
+      if (hasMore) setPage(p => p + 1);
     };
     
-
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       setFormData({ ...formData, [e.target.name]: e.target.value });
     };  
@@ -103,32 +98,35 @@ const Perfil: React.FC = () => {
       navigate("/login");
     };
 
-    const handlePedidos = async () => {
-      setLoading(true);
-
-      try {
-        const response = await axios.get("http://localhost:8083/venda/pedidos", {
-          params: {
-            email: email,
-            page: page,
-            size: 10,
-          },
-        });
-        // Atualiza o estado com as vendas carregadas
-        setVendas((prevVendas) => [...prevVendas, ...response.data.content]);
-
-        // Se a resposta contiver menos de 10 itens, significa que não há mais resultados
-        setHasMore(response.data.content.length === 10);
-      } catch (e) {
-        console.log(e)
-      } finally {
-        setLoading(false);
-      }
-    }
-
     useEffect(() => {
-      handlePedidos();
-    }, [page]);
+      if (activeTab === "pedidos") {
+        setVendas([]);
+        setPage(0);
+        setHasMore(true);
+      }
+    }, [activeTab]);
+  
+    // 2) Efecto único que escuta page E activeTab
+    useEffect(() => {
+      if (activeTab !== "pedidos") return;
+  
+      const load = async () => {
+        setLoading(true);
+        try {
+          const { data } = await axios.get(`/venda/pedidos`, {
+            params: { email, page, size: PAGE_SIZE },
+          });
+          setVendas(prev => [...prev, ...data.content]);
+          setHasMore(data.content.length === PAGE_SIZE);
+        } catch (err) {
+          console.error(err);
+        } finally {
+          setLoading(false);
+        }
+      };
+  
+      load();
+    }, [page, activeTab, email]);
 
     const handlePasswordChange = async (e: React.FormEvent) => {
       e.preventDefault();
@@ -152,7 +150,7 @@ const Perfil: React.FC = () => {
       try {
         setLoading(true);
         
-        const verifyResponse = await axios.post("http://localhost:8081/cliente/verify-password", 
+        const verifyResponse = await axios.post(`/cliente/verify-password`, 
         { senhaAtual: currentPassword },
         {
           headers: {
@@ -167,7 +165,7 @@ const Perfil: React.FC = () => {
         }
   
         // Se a verificação passou, atualiza a senha do usuário.
-        const response = await axios.post("http://localhost:8081/cliente/change-password", 
+        const response = await axios.post(`/cliente/change-password`, 
         { senhaNova: newPassword },
         {
           headers: {
@@ -226,7 +224,7 @@ const Perfil: React.FC = () => {
       <div className="space-y-2">
         <button
           className={`w-full text-left py-3 px-4 rounded-lg transition ${
-            activeTab === "perfil" ? "bg-rose-300" : "bg-rose-200"
+            activeTab === "perfil" ? "bg-rose-100 text-rose-500 border-l-4 border-rose-500" : "bg-rose-200 text-black"
           }`}
           onClick={() => {
             setActiveTab("perfil");
@@ -237,7 +235,7 @@ const Perfil: React.FC = () => {
         </button>
         <button
           className={`w-full text-left py-3 px-4 rounded-lg transition ${
-            activeTab === "pedidos" ? "bg-rose-300" : "bg-rose-200"
+            activeTab === "pedidos" ? "bg-rose-100 text-rose-500 border-l-4 border-rose-500" : "bg-rose-200 text-black"
           }`}
           onClick={() => {
             setActiveTab("pedidos") 
@@ -248,7 +246,7 @@ const Perfil: React.FC = () => {
         </button>
         <button
           className={`w-full text-left py-3 px-4 rounded-lg transition ${
-            activeTab === "senha" ? "bg-rose-300" : "bg-rose-200"
+            activeTab === "senha" ? "bg-rose-100 text-rose-500 border-l-4 border-rose-500" : "bg-rose-200 text-black"
           }`}
           onClick={() => {
             setActiveTab("senha") 
@@ -334,13 +332,17 @@ const Perfil: React.FC = () => {
                     {/* Campos adicionais na última linha de cada pedido */}
                     <div className="mt-4">
                       <span className="block text-sm text-gray-800">
-                        Total: R$ {venda.total}
+                        Total:
+                        {new Intl.NumberFormat("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                            }).format(venda.total)}
                       </span>
                       <span className="block text-sm text-gray-800">
-                        Método de pagamento: {paymentMethods[venda.metodoPagamento || venda.metodoPagamento]}
+                        Método de pagamento: {paymentMethods[venda.metodoPagamento]}
                       </span>
                       <span className="block text-sm text-gray-800">
-                        Status: {capitalizeFirstLetter(venda.status)}
+                        Status: {status[venda.statusPagamento] || "Cancelado"}
                       </span>
                     </div>
                   </li>

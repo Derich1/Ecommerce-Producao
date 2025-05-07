@@ -5,7 +5,7 @@ import axios from "axios";
 import { loginSuccess, logout } from "../Redux/userSlice";
 import { RootState } from "../Redux/store";
 
-const API_URL = "http://localhost:8081/cliente/perfil";
+const API_URL = `/cliente/perfil`;
 
 const isTokenExpired = (token: string | null): boolean => {
   if (!token) return true;

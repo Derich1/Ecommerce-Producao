@@ -57,7 +57,7 @@ public class CompraFreteHandler implements IEtapaProcessamento {
     }
 
     private String comprarFretesNoCarrinhoMelhorEnvio(String idEtiqueta) throws IOException, InterruptedException {
-        String urlRequisicao = "https://sandbox.melhorenvio.com.br/api/v2/me/shipment/checkout";
+        String urlRequisicao = "https://melhorenvio.com.br/api/v2/me/shipment/checkout";
 
         String jsonBody = String.format("""
             {

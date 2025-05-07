@@ -11,6 +11,7 @@ interface FormData {
     senha: string;
 }
 
+
 export default function Login(){
 
     const navigate = useNavigate()
@@ -33,7 +34,7 @@ export default function Login(){
 
       const onSubmit: SubmitHandler<FormData> = async (data) => {
         try {
-          const response = await axios.post("http://localhost:8081/cliente/login", data);
+          const response = await axios.post(`/cliente/login`, data);
 
           if (response.status === 200) {
             const { token, id, nome, email, numeroDocumento, telefone, datanascimento } = response.data;

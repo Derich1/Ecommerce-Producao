@@ -23,11 +23,12 @@ export default function Cadastro() {
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
   const dispatch = useDispatch()
-
+  const [loading, setLoading] = useState(false)
 
   const onSubmit: SubmitHandler<FormData> = async (data: FormData) => {
+    setLoading(true)
     try {
-      const response = await axios.post("http://localhost:8081/cliente/cadastrar", data, {
+      const response = await axios.post(`/cliente/cadastrar`, data, {
         headers: {
           "Content-Type": "application/json",
         },
@@ -39,14 +40,12 @@ export default function Cadastro() {
         // Armazena no Redux
         dispatch(updateUser({ token, user: { id, nome, email, numeroDocumento, telefone, datanascimento } }));
   
-        // Salva no localStorage para manter login persistente
-        localStorage.setItem("token", token);
-        localStorage.setItem("user", JSON.stringify({ id, nome, email, numeroDocumento }));
-  
         navigate("/");
       }
     } catch (error) {
       console.log(error)
+    } finally {
+      setLoading(false)
     }
   };
   
@@ -255,9 +254,10 @@ export default function Cadastro() {
 
               <button 
                   type="submit" 
-                  className="cursor-pointer w-full bg-blue-500 text-white py-3 rounded-lg hover:bg-blue-600 transition-colors"
+                  disabled={loading}
+                  className="cursor-pointer w-full bg-blue-500 text-white py-3 rounded-lg flex items-center justify-center hover:bg-blue-600 transition-colors"
               >
-                  Cadastrar
+                  {loading ? <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div> : "Cadastrar"}
               </button>
           </form>
           <div className="-mt-6 text-center">

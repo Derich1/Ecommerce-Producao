@@ -1,9 +1,7 @@
 package br.com.derich.Venda.service;
 
 import br.com.derich.DTO.VendaDTO;
-import br.com.derich.Venda.DTO.PagamentoCartaoRequestDTO;
-import br.com.derich.Venda.DTO.PaymentPixRequestDTO;
-import br.com.derich.Venda.DTO.PaymentResponseDTO;
+import br.com.derich.Venda.DTO.*;
 import br.com.derich.Venda.DTO.melhorenvio.*;
 import br.com.derich.Venda.DTO.melhorenvio.Package;
 import br.com.derich.Venda.entity.Frete;
@@ -13,7 +11,6 @@ import br.com.derich.Venda.handler.CompraFreteHandler;
 import br.com.derich.Venda.processamento.IEtapaProcessamento;
 import br.com.derich.Venda.repository.IFreteRepository;
 import br.com.derich.Venda.repository.IVendaRepository;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.mercadopago.MercadoPagoConfig;
@@ -28,11 +25,12 @@ import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Mono;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -57,6 +55,8 @@ public class VendaService {
     @Autowired
     private IFreteRepository freteRepository;
 
+    ObjectMapper mapper = new ObjectMapper();
+
     private String mercadoPagoAccessToken = dotenv.get("tokenMP");
 
     private String tokenMelhorEnvio = dotenv.get("tokenME");
@@ -73,14 +73,17 @@ public class VendaService {
 
     private ProdutoServiceClient produtoServiceClient;
 
+    private final WebClient webClient;
+
     @Autowired
     public VendaService(
             IVendaRepository vendaRepository,
-            List<IEtapaProcessamento> etapas, ProdutoServiceClient produtoServiceClient) {
+            List<IEtapaProcessamento> etapas, ProdutoServiceClient produtoServiceClient, WebClient webClient) {
 
         this.vendaRepository = vendaRepository;
         this.etapas = etapas; // Já virá ordenada pelo @Order
         this.produtoServiceClient = produtoServiceClient;
+        this.webClient = webClient;
     }
 
 //    @Autowired
@@ -151,12 +154,17 @@ public class VendaService {
 
             PaymentClient paymentClient = new PaymentClient();
 
+            logger.info("Goku: {}", mapper.writeValueAsString(pagamentoCartaoRequestDTO));
+
             PaymentCreateRequest paymentCreateRequest = PaymentCreateRequest.builder()
                             .transactionAmount(pagamentoCartaoRequestDTO.transactionAmount())
                             .token(pagamentoCartaoRequestDTO.token())
                             .description(pagamentoCartaoRequestDTO.productDescription())
                             .installments(pagamentoCartaoRequestDTO.installments())
                             .paymentMethodId(pagamentoCartaoRequestDTO.paymentMethodId())
+                            .statementDescriptor(pagamentoCartaoRequestDTO.productDescription())
+                            .externalReference(pagamentoCartaoRequestDTO.vendaId()) // código único que te permita correlacionar o payment_id do Mercado Pago com o ID interno do seu sistema.
+                            .notificationUrl("https://voceperfumada.com.br/webhook/notificacao")
                             .payer(PaymentPayerRequest.builder()
                                     .email(pagamentoCartaoRequestDTO.payer().email())
                                     .identification(IdentificationRequest.builder()
@@ -167,26 +175,75 @@ public class VendaService {
                     .build();
 
             Payment createdPayment = paymentClient.create(paymentCreateRequest);
+            Long paymentId = createdPayment.getId();
 
             Venda venda = vendaRepository.findById(pagamentoCartaoRequestDTO.vendaId())
                     .orElseThrow(() -> new RuntimeException("Venda não encontrada"));
 
             venda.setStatus("Aprovado");
+            venda.setPagamentoId(paymentId);
             venda.setMetodoPagamento(pagamentoCartaoRequestDTO.payment_type_id());
             venda.setStatusPagamento(createdPayment.getStatus());
             venda.setInstallments(pagamentoCartaoRequestDTO.installments());
             venda.setTotal(pagamentoCartaoRequestDTO.transactionAmount());
             vendaRepository.save(venda);
 
+            logger.info("Goku: {}", venda.getPagamentoId());
+
             return new PaymentResponseDTO(
                     createdPayment.getId(),
                     String.valueOf(createdPayment.getStatus()),
                     createdPayment.getStatusDetail());
         } catch (MPApiException apiException) {
+            logger.info("Goku: {}", mapper.writeValueAsString(pagamentoCartaoRequestDTO));
             throw new RuntimeException(apiException.getApiResponse().getContent());
         } catch (MPException exception) {
+            logger.info("Goku: {}", mapper.writeValueAsString(pagamentoCartaoRequestDTO));
             throw new RuntimeException(exception.getMessage());
         }
+    }
+
+    public PaymentMethodResponse getPaymentMethodsByBin(String bin) {
+        List<MercadoPagoPaymentMethod> methods = fetchPaymentMethodsFromMP(bin);
+        
+        String creditId = null;
+        String debitId = null;
+
+        for (MercadoPagoPaymentMethod method : methods) {
+            if ("credit_card".equals(method.paymentTypeId())) {
+                creditId = method.id();
+            } else if ("debit_card".equals(method.paymentTypeId())) {
+                debitId = method.id();
+            }
+        }
+
+        return new PaymentMethodResponse(
+            creditId != null && debitId != null,
+            creditId,
+            debitId
+        );
+    }
+
+    private List<MercadoPagoPaymentMethod> fetchPaymentMethodsFromMP(String bin) {
+        return webClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .scheme("https")
+                        .host("api.mercadopago.com")
+                        .path("/v1/payment_methods")
+                        .queryParam("bin", bin)
+                        .build())
+                .header("Authorization", "Bearer " + mercadoPagoAccessToken)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, response ->
+                        response.bodyToMono(String.class)
+                                .flatMap(errorBody -> Mono.error(new RuntimeException(
+                                        "Falha na comunicação com Mercado Pago: " +
+                                                response.statusCode() + " - " + errorBody
+                                )))
+                )
+                .bodyToMono(new ParameterizedTypeReference<List<MercadoPagoPaymentMethod>>() {})
+                .blockOptional()
+                .orElseThrow(() -> new RuntimeException("Nenhum método de pagamento encontrado para o BIN: " + bin));
     }
 
     public Payment pix (PaymentPixRequestDTO request) throws MPException, MPApiException {
@@ -236,7 +293,7 @@ public class VendaService {
 
     // API Melhor envio
     public String calcularFrete(FreteRequest freteRequest) throws IOException, InterruptedException {
-        String urlRequisicao = "https://sandbox.melhorenvio.com.br/api/v2/me/shipment/calculate";
+        String urlRequisicao = "https://melhorenvio.com.br/api/v2/me/shipment/calculate";
 
         Map<String, Object> jsonMap = new HashMap<>();
         jsonMap.put("from", Collections.singletonMap("postal_code", fromPostalCode));
@@ -273,7 +330,7 @@ public class VendaService {
 
 
     public String inserirFretesNoCarrinhoMelhorEnvio(EntregaRequest entregaRequest) throws IOException, InterruptedException {
-        String urlRequisicao = "https://sandbox.melhorenvio.com.br/api/v2/me/cart";
+        String urlRequisicao = "https://melhorenvio.com.br/api/v2/me/cart";
 
         // Cria um mapa para representar a estrutura do JSON
         Map<String, Object> jsonMap = new HashMap<>();
@@ -404,7 +461,7 @@ public class VendaService {
         return response.body();
     }
 
-    @Scheduled(fixedRate = 60000)
+    @Scheduled(fixedRate = 1800000)
     public void verificarStatusPagamento() {
         List<Venda> vendas = vendaRepository.findByStatusPagamentoAndStatusEtiqueta("approved", "Pendente");
 

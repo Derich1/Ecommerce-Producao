@@ -11,7 +11,7 @@ interface CustomJwtPayload {
 
 export const authProvider: AuthProvider = {
   login: async ({ email, senha }) => {
-    const response = await fetch('http://localhost:8081/cliente/login', {
+    const response = await fetch(`/cliente/login`, {
       method: 'POST',
       body: JSON.stringify({ email, senha }),
       headers: { 'Content-Type': 'application/json' },
