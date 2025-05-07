@@ -1,0 +1,63 @@
+Hostinger
+Criar chave ssh
+Conectar terminal ao servidor: ssh root@ip-do-seu-vps
+
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y git nginx openjdk-23-jdk nodejs npm certbot python3-certbot-nginx
+
+sudo ufw allow 22/tcp       # SSH
+sudo ufw allow 80/tcp       # HTTP
+sudo ufw allow 443/tcp      # HTTPS
+sudo ufw allow 8080/tcp     # Backend Java (ajuste conforme sua aplicação)
+
+Enviar frontend para o servidor: scp -r ./dist/* root@168.231.99.58:/opt/Front-End/ecommerce
+
+Habilite o site e reinicie o Nginx:
+sudo ln -s /etc/nginx/sites-available/frontend /etc/nginx/sites-enabled/
+sudo systemctl restart nginx
+
+Compactar backend
+tar -czvf backend.tar.gz Back-End/ 
+
+Enviar para o servidor
+scp backend.tar.gz root@168.231.99.58:/opt
+
+Descompactar
+tar -xzvf backend.tar.gz
+
+Criar dockerfile no servidor na pasta do frontend
+# Usar Nginx para servir os arquivos estáticos
+FROM nginx:alpine
+
+# Limpa o diretório padrão do Nginx
+RUN rm -rf /usr/share/nginx/html/*
+
+# Copia tudo que está no seu projeto para o diretório de páginas públicas do Nginx
+COPY . /usr/share/nginx/html
+
+# Expõe a porta padrão 80
+EXPOSE 80
+
+# Mantém o Nginx rodando
+CMD ["nginx", "-g", "daemon off;"]
+
+Instalar o commondto para conseguir rodar o mvn clean install se necessário 
+mvn install:install-file   -Dfile=/opt/Back-End/common-dto/target/common-dto-1.0.0.jar   -DgroupId=br.com.derich   -DartifactId=common-dto   -Dversion=1.0.0   -Dpackaging=jar
+
+Baixar para fazer upload do database
+wget https://fastdl.mongodb.org/tools/db/mongodb-database-tools-debian12-x86_64-100.12.0.deb
+
+Para descompactar o mongo
+sudo dpkg -i mongodb-database-tools-*.deb
+
+Criar arquivo de backup do mongo (necessario rodar localmente o mongo)
+mongodump --uri="mongodb://localhost:27018" --db=produto --collection=produto --out=/Users/derichrosario/mongo-backup
+
+Enviar para o servidor
+scp -rv /Users/derichrosario/mongo-backup root@168.231.99.58:/opt/mongo-backup
+
+Recuperar o backup recebido (necessario rodar o mongo no servidor)
+mongorestore --uri="mongodb://localhost:27018" /opt/mongo-backup
+
+Entrar no db do docker
+docker exec -it ecommerce-database bash

@@ -1,0 +1,46 @@
+Configure o Nginx para servir os arquivos estáticos:
+sudo nano /etc/nginx/sites-available/default
+
+server {
+    listen 443 ssl;
+    server_name voceperfumada.com.br www.voceperfumada.com.br;
+
+    ssl_certificate /caminho/para/certificado.pem;
+    ssl_certificate_key /caminho/para/chave.pem;
+
+    root /opt/Front-End/ecommerce;
+    index index.html;
+
+        location /cliente {
+        proxy_pass http://127.0.0.1:8081/cliente;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_request_buffering off;
+    }
+
+    location /produto {
+        proxy_pass http://127.0.0.1:8082/produto;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /venda {
+        proxy_pass http://127.0.0.1:8083/venda;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /webhook {
+        proxy_pass http://127.0.0.1:8083/webhook;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
