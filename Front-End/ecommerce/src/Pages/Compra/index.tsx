@@ -213,12 +213,13 @@ const Compra: React.FC = () => {
         itemsToCheckout
           .filter(item => item.quantidade > 0)
           .map(item => ({
-            produtoId: item.id,
+            id: item.id,
             quantidade: item.quantidade,
             nome: item.nome,
             precoEmCentavos: item.precoEmCentavos,
             imagemUrl: item.imagemUrl,
-            weight: item.weight
+            weight: item.weight,
+            descricao: item.descricao
           }))
       ));
       dispatch(setPreferenceId(vendaResponse.preferenceId));

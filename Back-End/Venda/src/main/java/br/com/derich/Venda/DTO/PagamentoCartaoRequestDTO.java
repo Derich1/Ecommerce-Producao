@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public record PagamentoCartaoRequestDTO(
         String vendaId,
@@ -29,5 +30,9 @@ public record PagamentoCartaoRequestDTO(
         @NotNull
         PayerDTO payer,
 
-        String payment_type_id
+        String payment_type_id,
+
+        String deviceId,
+
+        List<ItemDTO> items
 ) {}

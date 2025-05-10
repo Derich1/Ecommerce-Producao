@@ -10,6 +10,8 @@ interface ProdutoComprado {
   height: number;
   length: number;
   weight: number;
+  descricao: string;
+  produtoId?: string;
 }
 
 interface VendaState {

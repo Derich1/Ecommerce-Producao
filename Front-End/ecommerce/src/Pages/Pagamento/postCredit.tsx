@@ -1,11 +1,11 @@
 import axios from "axios"
 
-interface Payer {
-    email: string;
-    identification: {
-      type: string;
-      number: string;
-    };
+export interface Item {
+    id: string,
+    title: string,
+    description: string,
+    quantity: number,
+    unitaryValue: number
 }
 
 export async function postCredit(
@@ -15,8 +15,15 @@ export async function postCredit(
     totalComFrete: number,
     installments: number,
     description: string,
-    payer: Payer,
+    firstName: string,
+    lastName: string,
+    email: string,
+    identificationType: string,
+    identificationNumber: string,
+    selectedCardType: string,
     vendaId: string,
+    deviceId: string,
+    items: Item[] 
 ) {
     const body = {
         token,
@@ -25,8 +32,19 @@ export async function postCredit(
         transactionAmount: Number(totalComFrete).toFixed(2),
         installments: Number(installments),
         description,
-        payer,
+        payer: {
+            firstName,
+            lastName,
+            email,
+            identification: {
+                type: identificationType,
+                number: identificationNumber
+            }
+        },
+        payment_type_id: selectedCardType,
         vendaId,
+        deviceId,
+        items
     }
 
     console.log("Dados enviados para o backend:", body);

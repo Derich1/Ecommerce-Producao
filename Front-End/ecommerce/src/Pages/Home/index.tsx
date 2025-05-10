@@ -2,9 +2,8 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux"
 import { Link } from "react-router-dom";
-import { applyFilters, setProducts, updateSelectedCategory } from "../../Redux/productSlice";
+import { applyFilters, setProducts } from "../../Redux/productSlice";
 import { RootState } from "../../Redux/store";
-import { IoFilter } from "react-icons/io5";
 
 type Product = {
     id: string;
@@ -27,7 +26,6 @@ export default function Home() {
     const products = useSelector((state: RootState) => state.products.filteredProducts);
     const [loading, setLoading] = useState<boolean>(true)
     const [error, setError] = useState<string | null>(null)
-    const categorias = ["Todos", "Perfume", "Colônia", "Refil", "Sabonete", "Body Splash", "Sabonete Líquido", "Refil", "Creme"]
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     
 
@@ -50,7 +48,7 @@ export default function Home() {
     useEffect(() => {
         fetchProducts();
     }, []);
-    
+
     // Exibição do componente
     if (loading) {
         return( 
@@ -64,14 +62,6 @@ export default function Home() {
 
     return(
         <main className="flex relative">
-            <div className="sticky top-5 mt-2 left-2 h-0 z-40">
-                <button
-                    onClick={() => setIsMenuOpen(!isMenuOpen)}
-                    className="md:hidden absolute p-2 bg-blue-500 text-white rounded-lg shadow-lg"
-                >
-                    <IoFilter className="text-2xl" />
-                </button>
-            </div>
             {isMenuOpen && (
                 <div
                 onClick={() => setIsMenuOpen(false)}
@@ -83,27 +73,9 @@ export default function Home() {
                 isMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
                 }`}
             >
-            <h3 className="flex items-center gap-2 text-lg font-semibold mb-4">
-                <IoFilter /> Filtrar
-            </h3>
-            <ul className="space-y-2">
-                {categorias.map((category) => (
-                    <li 
-                        key={category}
-                        className="cursor-pointer block w-fit hover:underline p-0 m-2"
-                        onClick={() => {
-                            dispatch(updateSelectedCategory(category));
-                            dispatch(applyFilters());
-                            setIsMenuOpen(false);
-                          }}
-                    >
-                        {category}
-                    </li>
-                ))}
-            </ul>
         </div>
 
-        <div className="flex-1 p-4 ml-8 md:ml-0 md:p-6 md:pl-2 lg:pl-4">
+        <div className="flex-1 p-4 md:ml-0 md:p-6">
             <div className="max-w-screen-2xl mx-auto">
                 {products.length === 0 ? (
                     <p className="text-center text-xl font-semibold text-red-500">Nenhum produto encontrado.</p>

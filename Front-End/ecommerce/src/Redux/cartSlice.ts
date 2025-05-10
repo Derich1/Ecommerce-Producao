@@ -11,6 +11,7 @@ type CartItem = {
   width: number;
   height: number;
   length: number;
+  descricao: string;
 };
 
 type CartState = {

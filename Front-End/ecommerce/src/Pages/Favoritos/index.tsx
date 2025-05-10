@@ -139,7 +139,8 @@ const Favoritos = () => {
               estoque: product.estoque,
               width: product.width,
               height: product.height,
-              length: product.length
+              length: product.length,
+              descricao: product.descricao
             })
           );
         } else {

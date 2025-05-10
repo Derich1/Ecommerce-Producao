@@ -145,6 +145,17 @@ public class VendaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(payment);
     }
 
+    @GetMapping("/bin")
+    public ResponseEntity<?> getPaymentMethodsByBin(@RequestParam String bin) {
+        try {
+            PaymentMethodResponse response = vendaService.getPaymentMethodsByBin(bin);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
+
     @GetMapping("/pedidos")
     public ResponseEntity<Page<Venda>> mostrarVendas(String email, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
 

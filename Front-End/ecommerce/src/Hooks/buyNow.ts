@@ -29,6 +29,7 @@ type Product = {
     height: number;
     length: number;
     weight: number;
+    descricao: string;
   }
 
   export const useHandleBuyNow = () => {
@@ -52,8 +53,11 @@ type Product = {
             width: product.width,
             height: product.height,
             length: product.length,
-            weight: product.weight
+            weight: product.weight,
+            descricao: product.descricao
         };
+
+        console.log("produto no buynow", produtoComprado.descricao)
 
         dispatch(setImmediatePurchase(produtoComprado));
         navigate("/compra");

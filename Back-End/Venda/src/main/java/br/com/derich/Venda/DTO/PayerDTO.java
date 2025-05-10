@@ -8,6 +8,8 @@ public record PayerDTO(
 
         String firstName,
 
+        String lastName,
+
         @NotNull
         PayerIdentificationDTO identification
 ) {}

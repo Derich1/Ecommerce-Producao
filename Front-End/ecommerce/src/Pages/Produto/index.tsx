@@ -143,7 +143,8 @@ export default function Produto() {
           estoque: product.estoque,
           width: product.width,
           height: product.height,
-          length: product.length
+          length: product.length,
+          descricao: product.descricao
         })
       );
     } else {
@@ -155,7 +156,7 @@ export default function Produto() {
   const isFavorited = favoritos.some((p) => p.id === product.id && p.isFavorited);
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-4/5">
       <div className="flex-grow max-w-4xl mx-auto p-4 w-full">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
           {/* Imagem do produto */}

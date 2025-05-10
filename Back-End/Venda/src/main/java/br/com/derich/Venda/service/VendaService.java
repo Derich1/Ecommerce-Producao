@@ -152,9 +152,27 @@ public class VendaService {
         try {
             MercadoPagoConfig.setAccessToken(mercadoPagoAccessToken);
 
+            Map<String, String> customHeaders = new HashMap<>();
+            customHeaders.put("x-idempotency-key", pagamentoCartaoRequestDTO.deviceId());
+
+            MPRequestOptions requestOptions = MPRequestOptions.builder()
+                    .customHeaders(customHeaders)
+                    .build();
+
             PaymentClient paymentClient = new PaymentClient();
 
-            logger.info("Goku: {}", mapper.writeValueAsString(pagamentoCartaoRequestDTO));
+
+            List<PaymentItemRequest> items = new ArrayList<>();
+            for (ItemDTO itemDTO : pagamentoCartaoRequestDTO.items()) {
+                PaymentItemRequest item = PaymentItemRequest.builder()
+                        .id(itemDTO.id())
+                        .title(itemDTO.title())
+                        .description(itemDTO.description())
+                        .quantity(itemDTO.quantity())
+                        .unitPrice(itemDTO.unitaryValue().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP))
+                        .build();
+                items.add(item);
+            }
 
             PaymentCreateRequest paymentCreateRequest = PaymentCreateRequest.builder()
                             .transactionAmount(pagamentoCartaoRequestDTO.transactionAmount())
@@ -166,6 +184,8 @@ public class VendaService {
                             .externalReference(pagamentoCartaoRequestDTO.vendaId()) // código único que te permita correlacionar o payment_id do Mercado Pago com o ID interno do seu sistema.
                             .notificationUrl("https://voceperfumada.com.br/webhook/notificacao")
                             .payer(PaymentPayerRequest.builder()
+                                    .firstName(pagamentoCartaoRequestDTO.payer().firstName())
+                                    .lastName(pagamentoCartaoRequestDTO.payer().lastName())
                                     .email(pagamentoCartaoRequestDTO.payer().email())
                                     .identification(IdentificationRequest.builder()
                                             .type(pagamentoCartaoRequestDTO.payer().identification().type())
@@ -174,7 +194,7 @@ public class VendaService {
                                     .build())
                     .build();
 
-            Payment createdPayment = paymentClient.create(paymentCreateRequest);
+            Payment createdPayment = paymentClient.create(paymentCreateRequest, requestOptions);
             Long paymentId = createdPayment.getId();
 
             Venda venda = vendaRepository.findById(pagamentoCartaoRequestDTO.vendaId())
@@ -201,6 +221,49 @@ public class VendaService {
             logger.info("Goku: {}", mapper.writeValueAsString(pagamentoCartaoRequestDTO));
             throw new RuntimeException(exception.getMessage());
         }
+    }
+
+    public PaymentMethodResponse getPaymentMethodsByBin(String bin) {
+        List<MercadoPagoPaymentMethod> methods = fetchPaymentMethodsFromMP(bin);
+        
+        String creditId = null;
+        String debitId = null;
+
+        for (MercadoPagoPaymentMethod method : methods) {
+            if ("credit_card".equals(method.paymentTypeId())) {
+                creditId = method.id();
+            } else if ("debit_card".equals(method.paymentTypeId())) {
+                debitId = method.id();
+            }
+        }
+
+        return new PaymentMethodResponse(
+            creditId != null && debitId != null,
+            creditId,
+            debitId
+        );
+    }
+
+    private List<MercadoPagoPaymentMethod> fetchPaymentMethodsFromMP(String bin) {
+        return webClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .scheme("https")
+                        .host("api.mercadopago.com")
+                        .path("/v1/payment_methods")
+                        .queryParam("bin", bin)
+                        .build())
+                .header("Authorization", "Bearer " + mercadoPagoAccessToken)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, response ->
+                        response.bodyToMono(String.class)
+                                .flatMap(errorBody -> Mono.error(new RuntimeException(
+                                        "Falha na comunicação com Mercado Pago: " +
+                                                response.statusCode() + " - " + errorBody
+                                )))
+                )
+                .bodyToMono(new ParameterizedTypeReference<List<MercadoPagoPaymentMethod>>() {})
+                .blockOptional()
+                .orElseThrow(() -> new RuntimeException("Nenhum método de pagamento encontrado para o BIN: " + bin));
     }
 
     public Payment pix (PaymentPixRequestDTO request) throws MPException, MPApiException {
