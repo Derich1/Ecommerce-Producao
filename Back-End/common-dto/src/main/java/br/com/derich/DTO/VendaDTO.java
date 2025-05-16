@@ -1,6 +1,7 @@
 package br.com.derich.DTO;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,6 +20,9 @@ public class VendaDTO implements Serializable {
     private String dataVenda;
     private String emailCliente;
     private String statusEtiqueta;
+    private BigDecimal amount;
+    private String currency;
+    private String fundingType;
 
     // Construtores vazios para que o RabbitMQ consiga desserializar a mensagem
 
@@ -168,5 +172,29 @@ public class VendaDTO implements Serializable {
 
     public void setStatusEtiqueta(String statusEtiqueta) {
         this.statusEtiqueta = statusEtiqueta;
+    }
+
+    public BigDecimal getAmount() {
+        return amount;
+    }
+
+    public void setAmount(BigDecimal amount) {
+        this.amount = amount;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
+
+    public String getFundingType() {
+        return fundingType;
+    }
+
+    public void setFundingType(String fundingType) {
+        this.fundingType = fundingType;
     }
 }

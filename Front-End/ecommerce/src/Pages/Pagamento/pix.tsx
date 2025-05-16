@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { RootState } from "../../Redux/store";
 
 
-const Pagamento: React.FC = () => {
+const Pix: React.FC = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   // const produtos = useSelector((state: RootState) => state.cart.items);
@@ -134,4 +134,4 @@ const Pagamento: React.FC = () => {
   );
 };
 
-export default Pagamento;
+export default Pix;

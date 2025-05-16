@@ -8,6 +8,7 @@ import enderecoReducer from "./enderecoSlice"
 import freteReducer from "./freteSlice"
 import { FLUSH, PAUSE, PERSIST, persistReducer, persistStore, PURGE, REGISTER, REHYDRATE } from "redux-persist";
 import packageReducer from "./packageSlice"
+import pagamentoReducer from "./pagamentoSlice"
 
 const persistConfig = {
   key: 'root', // chave de persistência
@@ -22,7 +23,8 @@ const rootReducer = combineReducers({
   user: userReducer,
   endereco: enderecoReducer,
   frete: freteReducer,
-  package: packageReducer
+  package: packageReducer,
+  pagamento: pagamentoReducer
 });
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

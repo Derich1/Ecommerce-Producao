@@ -26,8 +26,6 @@ export default function Home() {
     const products = useSelector((state: RootState) => state.products.filteredProducts);
     const [loading, setLoading] = useState<boolean>(true)
     const [error, setError] = useState<string | null>(null)
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    
 
     useEffect(() => {
         dispatch(applyFilters()); // Garante que os filtros são aplicados ao carregar
@@ -62,18 +60,6 @@ export default function Home() {
 
     return(
         <main className="flex relative">
-            {isMenuOpen && (
-                <div
-                onClick={() => setIsMenuOpen(false)}
-                className="fixed inset-0 bg-black/50 md:hidden z-30"
-                />
-            )}
-            <div
-                className={`fixed md:relative md:w-30 md:top-5 lg:w-40 left-0 top-10 h-full bg-white shadow-lg md:shadow-none transform transition-transform duration-300 z-50 p-4 ${
-                isMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-                }`}
-            >
-        </div>
 
         <div className="flex-1 p-4 md:ml-0 md:p-6">
             <div className="max-w-screen-2xl mx-auto">
@@ -81,7 +67,7 @@ export default function Home() {
                     <p className="text-center text-xl font-semibold text-red-500">Nenhum produto encontrado.</p>
                 ) : (
                     <div className="w-full mx-auto px-4 sm:px-6 lg:px-0">
-                        <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5 justify-items-start w-full">
+                        <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5 justify-items-center w-full">
                         {products.map((product) => {
                             const now = new Date();
                             const promoStart = product.promotionStart ? new Date(product.promotionStart) : null;

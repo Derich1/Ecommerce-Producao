@@ -15,7 +15,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.mercadopago.MercadoPagoConfig;
 import com.mercadopago.client.common.IdentificationRequest;
-import com.mercadopago.client.payment.*;
+import com.mercadopago.client.payment.PaymentClient;
+import com.mercadopago.client.payment.PaymentCreateRequest;
+import com.mercadopago.client.payment.PaymentPayerRequest;
 import com.mercadopago.core.MPRequestOptions;
 import com.mercadopago.exceptions.MPApiException;
 import com.mercadopago.exceptions.MPException;
@@ -125,147 +127,6 @@ public class VendaService {
         return vendaRepository.save(venda);
     }
 
-    public Venda atualizarVenda(String id, VendaDTO vendaDTO) {
-        Optional<Venda> vendaOptional = vendaRepository.findById(id);
-        if (vendaOptional.isEmpty()) {
-            throw new RuntimeException("Venda não encontrada");
-        }
-
-        Venda venda = vendaOptional.get();
-
-        // Atualiza os campos necessários
-        if (vendaDTO.getMetodoPagamento() != null) {
-            venda.setMetodoPagamento(vendaDTO.getMetodoPagamento());
-        }
-        if (vendaDTO.getStatusPagamento() != null) {
-            venda.setStatusPagamento(vendaDTO.getStatusPagamento());
-        }
-        if (vendaDTO.getEnderecoEntrega() != null) {
-            venda.setEnderecoEntrega(vendaDTO.getEnderecoEntrega());
-        }
-
-        return vendaRepository.save(venda);
-    }
-
-    public PaymentResponseDTO processarPagamento(PagamentoCartaoRequestDTO pagamentoCartaoRequestDTO) throws Exception {
-
-        try {
-            MercadoPagoConfig.setAccessToken(mercadoPagoAccessToken);
-
-            Map<String, String> customHeaders = new HashMap<>();
-            customHeaders.put("x-idempotency-key", pagamentoCartaoRequestDTO.deviceId());
-
-            MPRequestOptions requestOptions = MPRequestOptions.builder()
-                    .customHeaders(customHeaders)
-                    .build();
-
-            PaymentClient paymentClient = new PaymentClient();
-
-
-            List<PaymentItemRequest> items = new ArrayList<>();
-            for (ItemDTO itemDTO : pagamentoCartaoRequestDTO.items()) {
-                PaymentItemRequest item = PaymentItemRequest.builder()
-                        .id(itemDTO.id())
-                        .title(itemDTO.title())
-                        .description(itemDTO.description())
-                        .quantity(itemDTO.quantity())
-                        .unitPrice(itemDTO.unitaryValue().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP))
-                        .build();
-                items.add(item);
-            }
-
-            PaymentCreateRequest paymentCreateRequest = PaymentCreateRequest.builder()
-                            .transactionAmount(pagamentoCartaoRequestDTO.transactionAmount())
-                            .token(pagamentoCartaoRequestDTO.token())
-                            .description(pagamentoCartaoRequestDTO.productDescription())
-                            .installments(pagamentoCartaoRequestDTO.installments())
-                            .paymentMethodId(pagamentoCartaoRequestDTO.paymentMethodId())
-                            .statementDescriptor(pagamentoCartaoRequestDTO.productDescription())
-                            .externalReference(pagamentoCartaoRequestDTO.vendaId()) // código único que te permita correlacionar o payment_id do Mercado Pago com o ID interno do seu sistema.
-                            .notificationUrl("https://voceperfumada.com.br/webhook/notificacao")
-                            .payer(PaymentPayerRequest.builder()
-                                    .firstName(pagamentoCartaoRequestDTO.payer().firstName())
-                                    .lastName(pagamentoCartaoRequestDTO.payer().lastName())
-                                    .email(pagamentoCartaoRequestDTO.payer().email())
-                                    .identification(IdentificationRequest.builder()
-                                            .type(pagamentoCartaoRequestDTO.payer().identification().type())
-                                            .number(pagamentoCartaoRequestDTO.payer().identification().number())
-                                            .build())
-                                    .build())
-                    .build();
-
-            Payment createdPayment = paymentClient.create(paymentCreateRequest, requestOptions);
-            Long paymentId = createdPayment.getId();
-
-            Venda venda = vendaRepository.findById(pagamentoCartaoRequestDTO.vendaId())
-                    .orElseThrow(() -> new RuntimeException("Venda não encontrada"));
-
-            venda.setStatus("Aprovado");
-            venda.setPagamentoId(paymentId);
-            venda.setMetodoPagamento(pagamentoCartaoRequestDTO.payment_type_id());
-            venda.setStatusPagamento(createdPayment.getStatus());
-            venda.setInstallments(pagamentoCartaoRequestDTO.installments());
-            venda.setTotal(pagamentoCartaoRequestDTO.transactionAmount());
-            vendaRepository.save(venda);
-
-            logger.info("Goku: {}", venda.getPagamentoId());
-
-            return new PaymentResponseDTO(
-                    createdPayment.getId(),
-                    String.valueOf(createdPayment.getStatus()),
-                    createdPayment.getStatusDetail());
-        } catch (MPApiException apiException) {
-            logger.info("Goku: {}", mapper.writeValueAsString(pagamentoCartaoRequestDTO));
-            throw new RuntimeException(apiException.getApiResponse().getContent());
-        } catch (MPException exception) {
-            logger.info("Goku: {}", mapper.writeValueAsString(pagamentoCartaoRequestDTO));
-            throw new RuntimeException(exception.getMessage());
-        }
-    }
-
-    public PaymentMethodResponse getPaymentMethodsByBin(String bin) {
-        List<MercadoPagoPaymentMethod> methods = fetchPaymentMethodsFromMP(bin);
-        
-        String creditId = null;
-        String debitId = null;
-
-        for (MercadoPagoPaymentMethod method : methods) {
-            if ("credit_card".equals(method.paymentTypeId())) {
-                creditId = method.id();
-            } else if ("debit_card".equals(method.paymentTypeId())) {
-                debitId = method.id();
-            }
-        }
-
-        return new PaymentMethodResponse(
-            creditId != null && debitId != null,
-            creditId,
-            debitId
-        );
-    }
-
-    private List<MercadoPagoPaymentMethod> fetchPaymentMethodsFromMP(String bin) {
-        return webClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .scheme("https")
-                        .host("api.mercadopago.com")
-                        .path("/v1/payment_methods")
-                        .queryParam("bin", bin)
-                        .build())
-                .header("Authorization", "Bearer " + mercadoPagoAccessToken)
-                .retrieve()
-                .onStatus(HttpStatusCode::isError, response ->
-                        response.bodyToMono(String.class)
-                                .flatMap(errorBody -> Mono.error(new RuntimeException(
-                                        "Falha na comunicação com Mercado Pago: " +
-                                                response.statusCode() + " - " + errorBody
-                                )))
-                )
-                .bodyToMono(new ParameterizedTypeReference<List<MercadoPagoPaymentMethod>>() {})
-                .blockOptional()
-                .orElseThrow(() -> new RuntimeException("Nenhum método de pagamento encontrado para o BIN: " + bin));
-    }
-
     public Payment pix (PaymentPixRequestDTO request) throws MPException, MPApiException {
         MercadoPagoConfig.setAccessToken(mercadoPagoAccessToken);
 
@@ -309,6 +170,28 @@ public class VendaService {
         vendaRepository.save(venda);
 
         return createdPayment;
+    }
+
+    public Venda atualizarVenda(String id, VendaDTO vendaDTO) {
+        Optional<Venda> vendaOptional = vendaRepository.findById(id);
+        if (vendaOptional.isEmpty()) {
+            throw new RuntimeException("Venda não encontrada");
+        }
+
+        Venda venda = vendaOptional.get();
+
+        // Atualiza os campos necessários
+        if (vendaDTO.getMetodoPagamento() != null) {
+            venda.setMetodoPagamento(vendaDTO.getMetodoPagamento());
+        }
+        if (vendaDTO.getStatusPagamento() != null) {
+            venda.setStatusPagamento(vendaDTO.getStatusPagamento());
+        }
+        if (vendaDTO.getEnderecoEntrega() != null) {
+            venda.setEnderecoEntrega(vendaDTO.getEnderecoEntrega());
+        }
+
+        return vendaRepository.save(venda);
     }
 
     // API Melhor envio

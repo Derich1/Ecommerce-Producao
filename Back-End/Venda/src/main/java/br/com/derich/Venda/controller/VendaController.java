@@ -1,10 +1,7 @@
 package br.com.derich.Venda.controller;
 
 import br.com.derich.DTO.VendaDTO;
-import br.com.derich.Venda.DTO.PagamentoCartaoRequestDTO;
-import br.com.derich.Venda.DTO.PaymentMethodResponse;
 import br.com.derich.Venda.DTO.PaymentPixRequestDTO;
-import br.com.derich.Venda.DTO.PaymentResponseDTO;
 import br.com.derich.Venda.DTO.melhorenvio.*;
 import br.com.derich.Venda.entity.Venda;
 import br.com.derich.Venda.exception.ApiException;
@@ -13,11 +10,13 @@ import br.com.derich.Venda.handler.GeracaoEtiquetaHandler;
 import br.com.derich.Venda.handler.ImprimirEtiquetaHandler;
 import br.com.derich.Venda.repository.IVendaRepository;
 import br.com.derich.Venda.service.VendaService;
-import com.mercadopago.client.preference.*;
 import com.mercadopago.exceptions.MPApiException;
-import com.mercadopago.exceptions.MPException;
 import com.mercadopago.resources.payment.Payment;
-import com.mercadopago.resources.preference.Preference;
+import com.stripe.Stripe;
+import com.stripe.exception.StripeException;
+import com.stripe.model.PaymentIntent;
+import com.stripe.param.PaymentIntentCreateParams;
+import io.github.cdimascio.dotenv.Dotenv;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -29,7 +28,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.util.*;
 
 @CrossOrigin(origins = {"https://voceperfumada.com.br", "https://www.voceperfumada.com.br"}, allowedHeaders = "*")
@@ -44,6 +42,9 @@ public class VendaController {
 //    private RabbitTemplate rabbitTemplate;
 
 //    private static final String QUEUE_NAME = "venda.finalizada";
+
+    Dotenv dotenv = Dotenv.load();
+    String apiKey = dotenv.get("STRIPE_SECRET_KEY");
 
     private final CompraFreteHandler compraFreteHandler;
     private final GeracaoEtiquetaHandler geracaoEtiquetaHandler;
@@ -64,106 +65,34 @@ public class VendaController {
     }
 
     @PostMapping("/criar")
-    public ResponseEntity<?> criarVenda(@Valid @RequestBody VendaDTO vendaDTO) {
+    public ResponseEntity<?> criarVenda(@Valid @RequestBody VendaDTO vendaDTO) throws StripeException {
 
         Venda venda = vendaService.salvarVenda(vendaDTO);
 
-        // Criar a preferência de pagamento no Mercado Pago
-        try {
-            // Cria um objeto preferência
-            PreferenceClient client = new PreferenceClient();
+        double pesoTotal = venda.getProdutos().stream()
+                .mapToDouble(p -> p.getWeight() * p.getQuantidade())
+                .sum();
 
-            // Cria itens na preferência
-            List<PreferenceItemRequest> items = new ArrayList<>();
-
-            for (var produto : vendaDTO.getProdutos()) { // Supondo que vendaDTO tenha uma lista de produtos
-                PreferenceItemRequest item =
-                        PreferenceItemRequest.builder()
-                                .id(String.valueOf(produto.getProdutoId())) // ID do produto
-                                .title(produto.getNome()) // Nome do produto
-                                .quantity(produto.getQuantidade()) // Quantidade
-                                .currencyId("BRL") // Moeda
-                                .unitPrice(new BigDecimal(produto.getPrecoUnitario())) // Preço unitário
-                                .build();
-
-                items.add(item);
-            }
-
-            PreferenceRequest preferenceRequest = PreferenceRequest.builder()
-                    .items(items)
-                    .payer(
-                            PreferencePayerRequest.builder()
-                                    .email(vendaDTO.getEmailCliente()) // Supondo que vendaDTO tenha email do cliente
-                                    .build()
-                    )
-                    .backUrls(
-                            PreferenceBackUrlsRequest.builder()
-                                    .success("https://voceperfumada.com.br/sucesso")
-                                    .failure("https://voceperfumada.com.br/falha")
-                                    .pending("https://voceperfumada.com.br/pendente")
-                                    .build()
-                    )
-                    .autoReturn("approved")
-                    .build();
-
-            Preference response = client.create(preferenceRequest);
-
-            double pesoTotal = venda.getProdutos().stream()
-                    .mapToDouble(p -> p.getWeight() * p.getQuantidade())
-                    .sum();
-
-            return ResponseEntity.ok(Map.of(
-                    "id", venda.getId(),
-                    "preferenceId", response.getId(),
-                    "vendaPeso", pesoTotal
-            ));
-
-        } catch (MPException ex) {
-            return ResponseEntity
-            	.status(HttpStatus.INTERNAL_SERVER_ERROR)
-            	.body(Map.of("erro", "Erro no Mercado Pago: " + ex.getMessage()));
-        } catch (MPApiException e) {
-            return ResponseEntity
-            	.status(HttpStatus.INTERNAL_SERVER_ERROR)
-            	.body(Map.of("erro", "Erro na API do Mercado Pago: " + e.getMessage() + e.getApiResponse().getContent()));
-        }
+        return ResponseEntity.ok(Map.of(
+                "id", venda.getId(),
+                "vendaPeso", pesoTotal
+        ));
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<?> atualizarVenda(@PathVariable String id, @RequestBody VendaDTO vendaDTO) {
-        try {
-            Venda vendaAtualizada = vendaService.atualizarVenda(id, vendaDTO);
-            return ResponseEntity.ok(vendaAtualizada);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Erro ao atualizar venda: " + e.getMessage());
-        }
-    }
+    @PostMapping("/criarIntencaoPagamento")
+    public Map<String, String> criarIntencaoPagamento(@Valid @RequestBody VendaDTO vendaDTO) throws StripeException {
 
-    @PostMapping("/processarPagamento")
-    public ResponseEntity<PaymentResponseDTO> processarPagamento(@RequestBody PagamentoCartaoRequestDTO pagamentoCartaoRequestDTO) throws Exception {
-        PaymentResponseDTO payment = vendaService.processarPagamento(pagamentoCartaoRequestDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(payment);
-    }
+        Stripe.apiKey = apiKey;
 
-    @GetMapping("/bin")
-    public ResponseEntity<?> getPaymentMethodsByBin(@RequestParam String bin) {
-        try {
-            PaymentMethodResponse response = vendaService.getPaymentMethodsByBin(bin);
-            return ResponseEntity.ok(response);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(e.getMessage());
-        }
-    }
+        PaymentIntentCreateParams params = PaymentIntentCreateParams.builder()
+                .setAmount(vendaDTO.getTotal())
+                .setCurrency(vendaDTO.getCurrency())
+                // metadata, ex.: crédito ou débito
+                .build();
 
-    @GetMapping("/pedidos")
-    public ResponseEntity<Page<Venda>> mostrarVendas(String email, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
+        PaymentIntent intent = PaymentIntent.create(params);
 
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Order.desc("dataVenda")));
-
-        Page<Venda> vendas = vendaRepository.findByEmailClienteOrderByDataVendaDesc(email, pageable);
-
-        return ResponseEntity.ok(vendas);
+        return Collections.singletonMap("clientSecret", intent.getClientSecret());
     }
 
     @PostMapping("/pix")
@@ -180,21 +109,41 @@ public class VendaController {
                         .body(Map.of("error", "Dados do Pix não gerados"));
             }
 
-                return ResponseEntity.ok(Map.of(
-                        "status", pagamento.getStatus(),
-                        "pix_data", Map.of(
-                                "qr_code", pagamento.getPointOfInteraction().getTransactionData().getQrCode(),
-                                "qr_code_base64", pagamento.getPointOfInteraction().getTransactionData().getQrCodeBase64()
-                        )
-                ));
+            return ResponseEntity.ok(Map.of(
+                    "status", pagamento.getStatus(),
+                    "pix_data", Map.of(
+                            "qr_code", pagamento.getPointOfInteraction().getTransactionData().getQrCode(),
+                            "qr_code_base64", pagamento.getPointOfInteraction().getTransactionData().getQrCodeBase64()
+                    )
+            ));
         } catch (MPApiException ex) {
             return ResponseEntity.status(ex.getStatusCode())
-            .body(Map.of("error", ex.getMessage() + ex.getApiResponse().getContent()));
-            } catch (Exception ex) {
+                    .body(Map.of("error", ex.getMessage() + ex.getApiResponse().getContent()));
+        } catch (Exception ex) {
             ex.printStackTrace(); // Isso aparecerá nos logs do servidor
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                        .body(Map.of("error", "Erro interno: " + ex.getMessage()));
-            }
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Erro interno: " + ex.getMessage()));
+        }
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<?> atualizarVenda(@PathVariable String id, @RequestBody VendaDTO vendaDTO) {
+        try {
+            Venda vendaAtualizada = vendaService.atualizarVenda(id, vendaDTO);
+            return ResponseEntity.ok(vendaAtualizada);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Erro ao atualizar venda: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/pedidos")
+    public ResponseEntity<Page<Venda>> mostrarVendas(String email, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Order.desc("dataVenda")));
+
+        Page<Venda> vendas = vendaRepository.findByEmailClienteOrderByDataVendaDesc(email, pageable);
+
+        return ResponseEntity.ok(vendas);
     }
 
     // Melhor envio

@@ -31,7 +31,7 @@ const Header = () => {
   
 
   return (
-    <header className="bg-white shadow-md py-4">
+    <header className="bg-white shadow-md pt-4">
       <div className="container mx-auto flex justify-between items-center px-4">
         <Link to="/">
           <img src={Brand} alt="logo da loja" className="w-24 h-auto" />
@@ -68,8 +68,9 @@ const Header = () => {
         </div>
       </div>
 
-      <nav className="bg-gray-100 py-2">
-        <div className="container mx-auto px-4 flex flex-wrap gap-4 justify-center">
+      <nav className="bg-rose-200 mt-4 py-4">
+        <div className="mx-auto px-4">
+        <div className="grid grid-flow-col auto-cols-max gap-8 justify-center">
           {marcas.map((marca) => (
             <button
               key={marca}
@@ -82,6 +83,7 @@ const Header = () => {
               {marca}
             </button>
           ))}
+        </div>
         </div>
       </nav>
 
