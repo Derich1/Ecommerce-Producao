@@ -18,7 +18,8 @@ Este projeto é um e-commerce desenvolvido com foco em escalabilidade e desempen
 - **Axios** – Cliente HTTP para realizar requisições à API.
 - **Redux** – Gerenciamento de estado global da aplicação.
 - **Toastify** – Exibição de notificações para uma melhor experiência do usuário.
-- **MercadoPago** – Integração para processar pagamentos online.
+- **MercadoPago** – Integração para processar compras via pix online.
+- **Stripe** - Integração para processar compras via cartão de crédito online.
 - **React Icons** – Conjunto de ícones prontos para uso em componentes React.
 - **Zod** – Biblioteca para validação de esquemas e dados.
 - **Hookform** – Gerenciamento e validação de formulários de forma simples e eficaz.
