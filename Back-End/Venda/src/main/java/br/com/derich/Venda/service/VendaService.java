@@ -99,7 +99,7 @@ public class VendaService {
         }
 
         venda.setClienteId(vendaDTO.getClienteId());
-        venda.setTotal(BigDecimal.valueOf(vendaDTO.getTotal()));
+        venda.setTotal(BigDecimal.valueOf(vendaDTO.getTotal()).divide(new BigDecimal(100), 2, RoundingMode.HALF_UP));
         venda.setStatus(vendaDTO.getStatus());
         venda.setMetodoPagamento(vendaDTO.getMetodoPagamento());
         venda.setStatusPagamento(vendaDTO.getStatusPagamento());
@@ -339,9 +339,6 @@ public class VendaService {
             produtos.add(produto);
         }
 
-
-
-
         // Busca a venda existente no banco de dados
         Optional<Venda> vendaOptional = vendaRepository.findById(entregaRequest.vendaId());
 
@@ -366,7 +363,7 @@ public class VendaService {
 
     @Scheduled(fixedRate = 1800000)
     public void verificarStatusPagamento() {
-        List<Venda> vendas = vendaRepository.findByStatusPagamentoAndStatusEtiqueta("approved", "Pendente");
+        List<Venda> vendas = vendaRepository.findByStatusPagamentoAndStatusEtiqueta("Aprovado", "Pendente");
 
         vendas.forEach(venda -> {
             try {

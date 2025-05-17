@@ -16,4 +16,5 @@ public interface IVendaRepository extends MongoRepository<Venda, String> {
     Page<Venda> findByEmailClienteOrderByDataVendaDesc(String emailCliente, Pageable pageable);
     Optional<Venda> findById(String id);
     List<Venda> findByStatusPagamentoAndStatusEtiqueta(String statusPagamento, String statusEtiqueta);
+    Optional<Venda> findByIntentId(String pagamentoId);
 }

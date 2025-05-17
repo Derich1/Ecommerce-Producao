@@ -39,7 +39,6 @@ public class SecurityConfig {
                         .requestMatchers("/cliente/login", "/cliente/cadastrar", "/cliente/perfil", "/cliente/favoritos", "/admin/login").permitAll() // Permite login sem autenticação
                         .anyRequest().authenticated() // Todas as outras rotas precisam de autenticação
                 )
-                //.addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class) // Adiciona o filtro apenas em rotas protegidas
 		.formLogin(AbstractHttpConfigurer::disable)
         	.httpBasic(AbstractHttpConfigurer::disable);
         return http.build();

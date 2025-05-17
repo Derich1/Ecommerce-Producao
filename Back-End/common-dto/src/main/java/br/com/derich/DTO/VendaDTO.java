@@ -20,9 +20,10 @@ public class VendaDTO implements Serializable {
     private String dataVenda;
     private String emailCliente;
     private String statusEtiqueta;
-    private BigDecimal amount;
+    private Long amount;
     private String currency;
     private String fundingType;
+    private String intentId;
 
     // Construtores vazios para que o RabbitMQ consiga desserializar a mensagem
 
@@ -174,11 +175,11 @@ public class VendaDTO implements Serializable {
         this.statusEtiqueta = statusEtiqueta;
     }
 
-    public BigDecimal getAmount() {
+    public Long getAmount() {
         return amount;
     }
 
-    public void setAmount(BigDecimal amount) {
+    public void setAmount(Long amount) {
         this.amount = amount;
     }
 
@@ -196,5 +197,13 @@ public class VendaDTO implements Serializable {
 
     public void setFundingType(String fundingType) {
         this.fundingType = fundingType;
+    }
+
+    public String getIntentId() {
+        return intentId;
+    }
+
+    public void setIntentId(String intentId) {
+        this.intentId = intentId;
     }
 }

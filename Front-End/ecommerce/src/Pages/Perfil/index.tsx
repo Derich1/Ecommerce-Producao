@@ -52,20 +52,6 @@ const Perfil: React.FC = () => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const PAGE_SIZE = 10;
 
-    const paymentMethods: any = {
-      credit_card: "Cartão de Crédito",
-      debit_card: "Cartão de Débito",
-      boleto: "Boleto Bancário",
-      pix: "Pix"
-    };
-
-    const status: any = {
-      rejected: "Recusado",
-      approved: "Aprovado",
-      in_process: "Processando pagamento",
-      pending: "Pendente"
-    };
-
     const formatId = (id: any) => {
       return parseInt(id.split("-")[0], 16);
     }
@@ -339,10 +325,10 @@ const Perfil: React.FC = () => {
                             }).format(venda.total)}
                       </span>
                       <span className="block text-sm text-gray-800">
-                        Método de pagamento: {paymentMethods[venda.metodoPagamento]}
+                        Método de pagamento: {venda.metodoPagamento}
                       </span>
                       <span className="block text-sm text-gray-800">
-                        Status: {status[venda.statusPagamento] || "Cancelado"}
+                        Status: {venda.statusPagamento}
                       </span>
                     </div>
                   </li>

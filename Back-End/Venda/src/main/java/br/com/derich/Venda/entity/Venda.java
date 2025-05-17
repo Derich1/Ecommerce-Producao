@@ -25,6 +25,7 @@ public class Venda {
     private String statusEtiqueta;
     private String idEtiqueta;
     private Integer installments;
+    private String intentId;
 
     public static class ProdutoComprado {
         private String produtoId;
@@ -198,5 +199,13 @@ public class Venda {
 
     public void setInstallments(Integer installments) {
         this.installments = installments;
+    }
+
+    public String getIntentId() {
+        return intentId;
+    }
+
+    public void setIntentId(String intentId) {
+        this.intentId = intentId;
     }
 }

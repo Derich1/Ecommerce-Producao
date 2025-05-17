@@ -21,6 +21,7 @@ const Pagamento: React.FC = () => {
   const stripePromise = loadStripe(import.meta.env.VITE_STRIPE)
   const endereco = useSelector((state: RootState) => state.endereco);
   const [metodoPagamento, setMetodoPagamento] = useState("")
+  const vendaId = useSelector((state: RootState) => state.venda.vendaId)
 
   const fretes = useSelector((state: RootState) => state.frete.fretes);
   const fretesFiltrados = endereco.cidade === "Jundiaí"
@@ -61,15 +62,17 @@ const Pagamento: React.FC = () => {
   useEffect(() => {
 
     const criarIntencaoPagamento = async () => {
+      const vendaDTO = {
+        vendaId,
+        total: totalComFrete,
+        amount: totalComFreteEmCentavos
+      };
       try {
-        const response = await axios.post<CreatePaymentResponse>("/venda/criarIntencaoPagamento", {
-          total: totalComFreteEmCentavos,
-          currency: "brl"
-        }, {
-          headers: {
-            "Content-Type": "application/json"
-          }
-        });
+        const response = await axios.post<CreatePaymentResponse>(
+          "/venda/criarIntencaoPagamento",
+          vendaDTO,
+          {headers: {"Content-Type": "application/json"}}
+        );
 
         setClientSecret(response.data.clientSecret);
         setClienteSecret(response.data.clientSecret)

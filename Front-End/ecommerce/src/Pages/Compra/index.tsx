@@ -189,7 +189,7 @@ const Compra: React.FC = () => {
           imagemUrl: item.imagemUrl,
           weight: item.weight
         })),
-      total: totalPrice / 100,
+      total: totalPrice,
       status: "Pendente",
       metodoPagamento: "",
       statusPagamento: "Pendente",
@@ -198,7 +198,6 @@ const Compra: React.FC = () => {
       emailCliente: user.user?.email,
       statusEtiqueta: "Pendente"
     };
-    
 
     try {
       // Criação da venda

@@ -10,6 +10,8 @@ import br.com.derich.Venda.handler.GeracaoEtiquetaHandler;
 import br.com.derich.Venda.handler.ImprimirEtiquetaHandler;
 import br.com.derich.Venda.repository.IVendaRepository;
 import br.com.derich.Venda.service.VendaService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mercadopago.exceptions.MPApiException;
 import com.mercadopago.resources.payment.Payment;
 import com.stripe.Stripe;
@@ -18,6 +20,8 @@ import com.stripe.model.PaymentIntent;
 import com.stripe.param.PaymentIntentCreateParams;
 import io.github.cdimascio.dotenv.Dotenv;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,6 +32,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 
 @CrossOrigin(origins = {"https://voceperfumada.com.br", "https://www.voceperfumada.com.br"}, allowedHeaders = "*")
@@ -43,6 +49,10 @@ public class VendaController {
 
 //    private static final String QUEUE_NAME = "venda.finalizada";
 
+    private static final Logger logger = LoggerFactory.getLogger(VendaController.class);
+
+    @Autowired
+    private ObjectMapper objectMapper;
     Dotenv dotenv = Dotenv.load();
     String apiKey = dotenv.get("STRIPE_SECRET_KEY");
 
@@ -65,9 +75,11 @@ public class VendaController {
     }
 
     @PostMapping("/criar")
-    public ResponseEntity<?> criarVenda(@Valid @RequestBody VendaDTO vendaDTO) throws StripeException {
+    public ResponseEntity<?> criarVenda(@Valid @RequestBody VendaDTO vendaDTO) throws JsonProcessingException {
 
+        logger.info("endpoint criar venda chamado com objeto vendadto: {}", objectMapper.writeValueAsString(vendaDTO));
         Venda venda = vendaService.salvarVenda(vendaDTO);
+        logger.info("venda no db no criar intencao: {}", objectMapper.writeValueAsString(venda));
 
         double pesoTotal = venda.getProdutos().stream()
                 .mapToDouble(p -> p.getWeight() * p.getQuantidade())
@@ -80,27 +92,35 @@ public class VendaController {
     }
 
     @PostMapping("/criarIntencaoPagamento")
-    public Map<String, String> criarIntencaoPagamento(@Valid @RequestBody VendaDTO vendaDTO) throws StripeException {
+    public Map<String, String> criarIntencaoPagamento(@Valid @RequestBody VendaDTO vendaDTO) throws StripeException, JsonProcessingException {
+        logger.info("endpoint criar intencao de pagamento chamado com objeto vendadto: {}", objectMapper.writeValueAsString(vendaDTO));
 
         Stripe.apiKey = apiKey;
 
         PaymentIntentCreateParams params = PaymentIntentCreateParams.builder()
-                .setAmount(vendaDTO.getTotal())
-                .setCurrency(vendaDTO.getCurrency())
-                // metadata, ex.: crédito ou débito
+                .setAmount(vendaDTO.getAmount())
+                .setCurrency("brl")
                 .build();
 
         PaymentIntent intent = PaymentIntent.create(params);
+
+        Venda venda = vendaRepository.findById(vendaDTO.getVendaId()).orElseThrow(() -> new RuntimeException("Venda não encontrada"));
+        logger.info("venda no db no criar intencao: {}", objectMapper.writeValueAsString(venda));
+
+        venda.setTotal(BigDecimal.valueOf(vendaDTO.getAmount()).divide(new BigDecimal(100), 2, RoundingMode.HALF_UP));
+        venda.setIntentId(intent.getId());
+
+        vendaRepository.save(venda);
 
         return Collections.singletonMap("clientSecret", intent.getClientSecret());
     }
 
     @PostMapping("/pix")
     public ResponseEntity<?> pix(@RequestBody PaymentPixRequestDTO request) {
+        logger.info("endpoint pix chamado.");
 
         try {
             Payment pagamento = vendaService.pix(request);
-
 
             // Valide se os dados do Pix existem
             if (pagamento.getPointOfInteraction() == null ||

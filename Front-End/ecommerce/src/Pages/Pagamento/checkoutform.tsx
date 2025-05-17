@@ -71,6 +71,7 @@ const CheckoutForm = () => {
     
         status = response.data.status;
       
+        if (endereco.cidade !== "Jundiaí"){
           const entregaRequest = {
             toPostalCode: cep,
             toName: usuario?.nome,
@@ -100,6 +101,7 @@ const CheckoutForm = () => {
           };
       
           await axios.post(`/venda/inserirFrete`, entregaRequest);
+        }
           dispatch(clearCart());
           navigate(`/status/${status}`);
     
