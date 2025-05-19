@@ -5,13 +5,9 @@ export default function Footer(){
         <>
             <footer className="bg-rose-200 max-h-[400px] text-white py-4">
                 <div className="max-w-screen-xl mx-auto px-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                     <div>
-                        <h3 className="text-sm font-semibold mb-1 text-center">Sobre Nós</h3>
-                        <p className="text-sm text-center">
-                        Somos uma empresa dedicada a fornecer os melhores produtos e serviços. 
-                        Nosso objetivo é sua satisfação!
-                        </p>
+                        <a href="https://www.linkedin.com/in/derich-rosario/" className="text-sm font-semibold mb-1 text-center">Desenvolvido por Derich Rosário</a>
                     </div>
 
                     <div className="md:col-span-1">
