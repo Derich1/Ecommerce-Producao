@@ -22,6 +22,7 @@ type ProductState = {
   filteredProducts: Product[]; 
   searchQuery: string; 
   selectedBrand: string;
+  selectedCategory: string;
 };
 
 const initialState: ProductState = {
@@ -29,6 +30,7 @@ const initialState: ProductState = {
   filteredProducts: [],
   searchQuery: "",
   selectedBrand: "Todos",
+  selectedCategory: "Todos"
 };
 
 const productSlice = createSlice({
@@ -42,17 +44,22 @@ const productSlice = createSlice({
     updateSearchQuery(state, action: PayloadAction<string>) {
       state.searchQuery = action.payload;
     },
+    updateSelectedCategory(state, action: PayloadAction<string>) {
+      state.selectedCategory = action.payload;
+    },
     updateSelectedBrand(state, action: PayloadAction<string>) {
       state.selectedBrand = action.payload;
     },
     applyFilters(state) {
       const query = state.searchQuery.toLowerCase();
       const brand = state.selectedBrand;
+      const category = state.selectedCategory;
       
       state.filteredProducts = state.allProducts.filter((product) => {
         const matchesQuery = product.nome.toLowerCase().includes(query);
         const matchesBrand = brand === "Todos" || product.marca === brand;
-        return matchesQuery && matchesBrand;
+        const matchesCategory = category === "Todos" || product.categoria === category;
+        return matchesQuery && matchesBrand && matchesCategory;
       });
     }
   },
@@ -62,5 +69,6 @@ const productSlice = createSlice({
 export const { setProducts,
   updateSearchQuery,
   updateSelectedBrand,
-  applyFilters, } = productSlice.actions;
+  applyFilters,
+  updateSelectedCategory } = productSlice.actions;
 export default productSlice.reducer;

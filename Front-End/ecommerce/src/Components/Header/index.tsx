@@ -11,7 +11,11 @@ import { updateCartItemAction } from "../../Redux/cartSlice";
 import { useAuth } from "../../Hooks/useAuth";
 import { applyFilters, updateSearchQuery, updateSelectedBrand } from "../../Redux/productSlice";
 
-const Header = () => {
+type HeaderProps = {
+  categories: string[];
+};
+
+const Header: React.FC<HeaderProps> = () => {
 
   const cartItems = useSelector((state: RootState) => state.cart.items)
   const dispatch = useDispatch()

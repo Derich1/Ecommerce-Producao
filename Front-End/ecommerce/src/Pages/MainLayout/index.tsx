@@ -5,9 +5,11 @@ import Footer from '../../Components/Footer';
 
 export const MainLayout = () => {
 
+  const categorias = ["Todos", "Perfume", "Colônia", "Refil", "Sabonete", "Body Splash", "Sabonete Líquido", "Refil", "Creme"]
+
   return (
     <div className="flex flex-col min-h-screen">
-      <Header />
+      <Header categories={categorias} />
       <main className="flex-grow">
         <Outlet /> {/* Isso renderiza as sub-rotas */}
       </main>
