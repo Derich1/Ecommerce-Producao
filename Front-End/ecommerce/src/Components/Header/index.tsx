@@ -23,6 +23,7 @@ const Header: React.FC<HeaderProps> = () => {
   const isAuthenticated = useAuth()
   const searchQuery = useSelector((state: RootState) => state.products.searchQuery);
   const marcas = ["Todos", "Natura", "Eudora"]
+  const selectedBrand = useSelector((state: RootState) => state.products.selectedBrand);
 
   const updateCartItem = (id: string, newQuantity: number) => {
     dispatch(updateCartItemAction({ id, newQuantity }));
@@ -82,7 +83,10 @@ const Header: React.FC<HeaderProps> = () => {
                 dispatch(updateSelectedBrand(marca));
                 dispatch(applyFilters());
               }}
-              className="text-gray-700 hover:text-blue-500 font-medium"
+              className={`font-medium text-gray-700 hover:underline duration-200 ${
+                selectedBrand === marca
+                  && "underline"
+              }`}
             >
               {marca}
             </button>

@@ -5,7 +5,7 @@ import Footer from '../../Components/Footer';
 
 export const MainLayout = () => {
 
-  const categorias = ["Todos", "Perfume", "Colônia", "Refil", "Sabonete", "Body Splash", "Sabonete Líquido", "Refil", "Creme"]
+  const categorias = ["Todos", "Perfume", "Colônia", "Refil", "Sabonete", "Body Splash", "Sabonete Líquido", "Refil", "Creme", "Hidratante"]
 
   return (
     <div className="flex flex-col min-h-screen">

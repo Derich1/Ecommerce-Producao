@@ -28,7 +28,9 @@ export default function Home() {
     const [loading, setLoading] = useState<boolean>(true)
     const [error, setError] = useState<string | null>(null)
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const categorias = ["Todos", "Perfume", "Colônia", "Refil", "Sabonete", "Body Splash", "Sabonete Líquido", "Refil", "Creme"]
+    const categorias = ["Todos", "Perfume", "Colônia", "Refil", "Sabonete", "Body Splash", "Sabonete Líquido", "Refil", "Creme", "Hidratante"]
+    const selectedCategory = useSelector((state: RootState) => state.products.selectedCategory);
+
 
     useEffect(() => {
         dispatch(applyFilters()); // Garante que os filtros são aplicados ao carregar
@@ -89,7 +91,10 @@ export default function Home() {
                 {categorias.map((category) => (
                     <li 
                         key={category}
-                        className="cursor-pointer block w-fit hover:underline p-0 m-2"
+                        className={`cursor-pointer block w-fit hover:underline p-0 m-2 ${
+                            selectedCategory === category
+                            && "underline"
+                        }`}
                         onClick={() => {
                             dispatch(updateSelectedCategory(category));
                             dispatch(applyFilters());
