@@ -224,9 +224,14 @@ const Pagamento: React.FC = () => {
                         {frete.price !== 0 && `R$ ${frete.price}`}
                       </p>
                     </div>
-                    {frete.delivery_range && frete.delivery_range.min && frete.delivery_range.max && (
+                    {frete.delivery_range && frete.delivery_range.min && frete.delivery_range.max && frete.delivery_range.min !== frete.delivery_range.max && (
                       <p className="text-sm text-gray-500">
-                        Estimativa de entrega: {frete.delivery_range.min} - {frete.delivery_range.max} dias
+                        Estimativa de entrega: {frete.delivery_range.min + 1} - {frete.delivery_range.max + 1} dias úteis
+                      </p>
+                    )}
+                    {frete.delivery_range && frete.delivery_range.min && frete.delivery_range.max && frete.delivery_range.min === frete.delivery_range.max && (
+                      <p className="text-sm text-gray-500">
+                        Estimativa de entrega: {frete.delivery_range.min + 1} dias úteis
                       </p>
                     )}
                   </div>
