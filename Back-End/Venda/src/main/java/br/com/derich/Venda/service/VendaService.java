@@ -12,13 +12,11 @@ import br.com.derich.Venda.processamento.IEtapaProcessamento;
 import br.com.derich.Venda.repository.IFreteRepository;
 import br.com.derich.Venda.repository.IVendaRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.mercadopago.MercadoPagoConfig;
 import com.mercadopago.client.common.IdentificationRequest;
-import com.mercadopago.client.payment.PaymentClient;
-import com.mercadopago.client.payment.PaymentCreateRequest;
-import com.mercadopago.client.payment.PaymentItemRequest;
-import com.mercadopago.client.payment.PaymentPayerRequest;
+import com.mercadopago.client.payment.*;
 import com.mercadopago.core.MPRequestOptions;
 import com.mercadopago.exceptions.MPApiException;
 import com.mercadopago.exceptions.MPException;
@@ -45,6 +43,7 @@ import java.net.http.HttpResponse;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.*;
+import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 @Service
@@ -58,7 +57,9 @@ public class VendaService {
     @Autowired
     private IFreteRepository freteRepository;
 
-    ObjectMapper mapper = new ObjectMapper();
+    ObjectMapper mapper = new ObjectMapper()
+            .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+            .configure(SerializationFeature.INDENT_OUTPUT, true);
 
     private String mercadoPagoAccessToken = dotenv.get("tokenMP");
 
@@ -131,6 +132,7 @@ public class VendaService {
             MercadoPagoConfig.setAccessToken(mercadoPagoAccessToken);
             Map<String, String> customHeaders = new HashMap<>();
             customHeaders.put("x-idempotency-key", pagamentoCartaoRequestDTO.deviceId());
+            customHeaders.put("x-device-session-id", pagamentoCartaoRequestDTO.deviceId());
 
             MPRequestOptions requestOptions = MPRequestOptions.builder()
                     .customHeaders(customHeaders)
@@ -150,6 +152,16 @@ public class VendaService {
                 items.add(item);
             }
 
+            PaymentAdditionalInfoPayerRequest payerInfo = PaymentAdditionalInfoPayerRequest.builder()
+                    .firstName(pagamentoCartaoRequestDTO.payer().firstName())
+                    .lastName(pagamentoCartaoRequestDTO.payer().lastName())
+                    .build();
+
+            PaymentAdditionalInfoRequest additionalInfo = PaymentAdditionalInfoRequest.builder()
+                    .items(items)
+                    .payer(payerInfo)
+                    .build();
+
             PaymentCreateRequest paymentCreateRequest = PaymentCreateRequest.builder()
                     .transactionAmount(pagamentoCartaoRequestDTO.transactionAmount())
                     .externalReference(pagamentoCartaoRequestDTO.vendaId())
@@ -158,6 +170,7 @@ public class VendaService {
                     .installments(pagamentoCartaoRequestDTO.installments())
                     .paymentMethodId(pagamentoCartaoRequestDTO.paymentMethodId())
                     .statementDescriptor(pagamentoCartaoRequestDTO.productDescription())
+                    .additionalInfo(additionalInfo)
                     .payer(PaymentPayerRequest.builder()
                             .firstName(pagamentoCartaoRequestDTO.payer().firstName())
                             .lastName(pagamentoCartaoRequestDTO.payer().lastName())
@@ -169,6 +182,8 @@ public class VendaService {
                             .build())
                     .build();
 
+            String jsonPayload = mapper.writeValueAsString(paymentCreateRequest);
+            logger.info(">>> MERCADO PAGO REQUEST JSON:\n" + jsonPayload);
             Payment createdPayment = paymentClient.create(paymentCreateRequest, requestOptions);
             Long paymentId = createdPayment.getId();
 
