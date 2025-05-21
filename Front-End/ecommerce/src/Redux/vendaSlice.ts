@@ -60,6 +60,9 @@ const vendaSlice = createSlice({
     setVendaId: (state, action: PayloadAction<string>) => {
       state.vendaId = action.payload;
     },
+    setPreferenceId: (state, action: PayloadAction<string>) => {
+      state.preferenceId = action.payload;
+    },
     setTotal: (state, action: PayloadAction<number>) => {
       state.total = action.payload;
     },
@@ -73,5 +76,5 @@ const vendaSlice = createSlice({
   },
 });
 
-export const { setVenda, setProdutos, setPesoTotal, setVendaId, setTotal, resetVenda, setImmediatePurchase, clearImmediatePurchase } = vendaSlice.actions;
+export const { setVenda, setProdutos, setPesoTotal, setPreferenceId, setVendaId, setTotal, resetVenda, setImmediatePurchase, clearImmediatePurchase } = vendaSlice.actions;
 export default vendaSlice.reducer;

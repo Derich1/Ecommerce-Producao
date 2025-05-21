@@ -17,6 +17,7 @@ import com.mercadopago.MercadoPagoConfig;
 import com.mercadopago.client.common.IdentificationRequest;
 import com.mercadopago.client.payment.PaymentClient;
 import com.mercadopago.client.payment.PaymentCreateRequest;
+import com.mercadopago.client.payment.PaymentItemRequest;
 import com.mercadopago.client.payment.PaymentPayerRequest;
 import com.mercadopago.core.MPRequestOptions;
 import com.mercadopago.exceptions.MPApiException;
@@ -88,9 +89,6 @@ public class VendaService {
         this.webClient = webClient;
     }
 
-//    @Autowired
-//    private RabbitTemplate rabbitTemplate; // Usando RabbitMQ
-
     public Venda salvarVenda(VendaDTO vendaDTO) {
         Venda venda = new Venda();
 
@@ -125,6 +123,75 @@ public class VendaService {
         venda.setProdutos(produtos);
 
         return vendaRepository.save(venda);
+    }
+
+    public PaymentResponseDTO processarPagamento(PagamentoCartaoRequestDTO pagamentoCartaoRequestDTO) throws Exception {
+
+        try {
+            MercadoPagoConfig.setAccessToken(mercadoPagoAccessToken);
+            Map<String, String> customHeaders = new HashMap<>();
+            customHeaders.put("x-idempotency-key", pagamentoCartaoRequestDTO.deviceId());
+
+            MPRequestOptions requestOptions = MPRequestOptions.builder()
+                    .customHeaders(customHeaders)
+                    .build();
+
+            PaymentClient paymentClient = new PaymentClient();
+
+            List<PaymentItemRequest> items = new ArrayList<>();
+            for (ItemDTO itemDTO : pagamentoCartaoRequestDTO.items()) {
+                PaymentItemRequest item = PaymentItemRequest.builder()
+                        .id(itemDTO.id())
+                        .title(itemDTO.title())
+                        .description(itemDTO.description())
+                        .quantity(itemDTO.quantity())
+                        .unitPrice(itemDTO.unitaryValue().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP))
+                        .build();
+                items.add(item);
+            }
+
+            PaymentCreateRequest paymentCreateRequest = PaymentCreateRequest.builder()
+                    .transactionAmount(pagamentoCartaoRequestDTO.transactionAmount())
+                    .externalReference(pagamentoCartaoRequestDTO.vendaId())
+                    .token(pagamentoCartaoRequestDTO.token())
+                    .description(pagamentoCartaoRequestDTO.productDescription())
+                    .installments(pagamentoCartaoRequestDTO.installments())
+                    .paymentMethodId(pagamentoCartaoRequestDTO.paymentMethodId())
+                    .statementDescriptor(pagamentoCartaoRequestDTO.productDescription())
+                    .payer(PaymentPayerRequest.builder()
+                            .firstName(pagamentoCartaoRequestDTO.payer().firstName())
+                            .lastName(pagamentoCartaoRequestDTO.payer().lastName())
+                            .email(pagamentoCartaoRequestDTO.payer().email())
+                            .identification(IdentificationRequest.builder()
+                                    .type(pagamentoCartaoRequestDTO.payer().identification().type())
+                                    .number(pagamentoCartaoRequestDTO.payer().identification().number())
+                                    .build())
+                            .build())
+                    .build();
+
+            Payment createdPayment = paymentClient.create(paymentCreateRequest, requestOptions);
+            Long paymentId = createdPayment.getId();
+
+            Venda venda = vendaRepository.findById(pagamentoCartaoRequestDTO.vendaId())
+                    .orElseThrow(() -> new RuntimeException("Venda não encontrada"));
+
+            venda.setStatus("Aprovado");
+            venda.setPagamentoId(paymentId);
+            venda.setMetodoPagamento(pagamentoCartaoRequestDTO.payment_type_id());
+            venda.setStatusPagamento(createdPayment.getStatus());
+            venda.setInstallments(pagamentoCartaoRequestDTO.installments());
+            venda.setTotal(pagamentoCartaoRequestDTO.transactionAmount());
+            vendaRepository.save(venda);
+
+            return new PaymentResponseDTO(
+                    createdPayment.getId(),
+                    String.valueOf(createdPayment.getStatus()),
+                    createdPayment.getStatusDetail());
+        } catch (MPApiException apiException) {
+            throw new RuntimeException(apiException.getApiResponse().getContent());
+        } catch (MPException exception) {
+            throw new RuntimeException(exception.getMessage());
+        }
     }
 
     public Payment pix (PaymentPixRequestDTO request) throws MPException, MPApiException {

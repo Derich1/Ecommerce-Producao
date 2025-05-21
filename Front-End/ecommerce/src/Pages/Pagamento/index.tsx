@@ -1,26 +1,31 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "../../Redux/store";
 import { setFreteSelecionado } from "../../Redux/freteSlice";
+import { Item, postCredit } from "./postCredit"; // Função para processar cartão
 import { useDispatch } from "react-redux";
 import axios from "axios";
-import { Elements } from '@stripe/react-stripe-js'
-import { loadStripe } from "@stripe/stripe-js";
-import CheckoutForm from "./checkoutform";
 import { setEndereco } from "../../Redux/enderecoSlice";
-import { setClienteSecret } from "../../Redux/pagamentoSlice";
 import { toast } from "react-toastify";
 import Pix from "./pix";
 import frete from "../../../public/delivery_709790.png"
+import { loadMercadoPago } from "@mercadopago/sdk-js";
+import { clearCart } from "../../Redux/cartSlice";
+import { useNavigate } from "react-router-dom";
+import InputMask from "react-input-mask";
 
-interface CreatePaymentResponse { clientSecret: string; }
+declare global {
+  interface Window {
+    MercadoPago: any;
+    MP_DEVICE_SESSION_ID?: any;
+  }
+}
+
+type InitialPaymentType = 'card' | 'pix';
 
 const Pagamento: React.FC = () => {
   
-  const [clientSecret, setClientSecret] = useState("")
-  const stripePromise = loadStripe(import.meta.env.VITE_STRIPE)
   const endereco = useSelector((state: RootState) => state.endereco);
-  const [metodoPagamento, setMetodoPagamento] = useState("")
   const vendaId = useSelector((state: RootState) => state.venda.vendaId)
 
   const fretes = useSelector((state: RootState) => state.frete.fretes);
@@ -48,8 +53,26 @@ const Pagamento: React.FC = () => {
   const totalVenda = Number(useSelector((state: RootState) => state.venda.total) || 0)
   const valorFrete = Number(freteSelecionado?.price) || 0
   const totalComFrete = Math.round((totalVenda + valorFrete) * 100) / 100; 
-  const totalComFreteEmCentavos = Math.round(totalComFrete * 100)
   const [loading, setLoading] = useState<boolean>(true);
+  const [initialPaymentType, setInitialPaymentType] = useState<InitialPaymentType>()
+  const cardFormRef = useRef<any>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const mercadoPagoTeste = import.meta.env.VITE_MERCADOPAGO;
+  const [selectedInstallment, setSelectedInstallment] = useState<{ parcelas: string; valorTotal: string } | null>(null);
+  const selectedInstallmentRef = useRef<{ parcelas: string; valorTotal: string } | null>(null);
+  const firstName = useSelector((state: RootState) => state.user.user?.nome.split(' ')[0]);
+  const lastName = useSelector((state: RootState) => state.user.user?.nome.split(' ')[1]);
+  const items = useSelector((state: RootState) => state.venda.produtos)
+  const usuario = useSelector((state: RootState) => state.user.user)
+  const description = produtos.map(produto => `${produto.nome} (Quantidade: ${produto.quantidade})`).join(', ');
+  const packages = useSelector((state: RootState) => state.package.package)
+  const navigate = useNavigate()
+  const [maskedValue, setMaskedValue] = useState("");
+  const [cleanValue, setCleanValue] = useState("");
+  const [mask, setMask] = useState("999.999.999-99"); // Começa com a máscara de CPF
+  const [cleanValueType, setCleanValueType] = useState("")
+  
+  if (!packages) return
 
   const selecionarFrete = (frete: any) => {
     dispatch(setFreteSelecionado(frete));
@@ -60,29 +83,258 @@ const Pagamento: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const installmentsElement = document.getElementById("form-checkout__installments") as HTMLSelectElement;
+    if (!installmentsElement) return;
 
-    const criarIntencaoPagamento = async () => {
-      const vendaDTO = {
-        vendaId,
-        total: totalComFrete,
-        amount: totalComFreteEmCentavos
-      };
-      try {
-        const response = await axios.post<CreatePaymentResponse>(
-          "/venda/criarIntencaoPagamento",
-          vendaDTO,
-          {headers: {"Content-Type": "application/json"}}
-        );
+    const handleChange = () => {
+      const selectedOption = installmentsElement.options[installmentsElement.selectedIndex]?.text;
 
-        setClientSecret(response.data.clientSecret);
-        setClienteSecret(response.data.clientSecret)
-      } catch (error) {
-        console.error("Erro ao criar pagamento:", error);
+      const match = selectedOption?.match(/(\d+) parcelas? de .* \(R\$ ([\d,.]+)\)/);
+      if (match) {
+        const numParcelas = match[1]; // Número de parcelas
+        const valorTotalStr = match[2]; // Valor total como string
+
+        setSelectedInstallment({
+          parcelas: numParcelas,
+          valorTotal: valorTotalStr,
+        });
       }
     };
 
-    criarIntencaoPagamento()
-  }, [freteSelecionado]);
+    installmentsElement.addEventListener("change", function () {
+      const selectedOption = installmentsElement.options[installmentsElement.selectedIndex]?.text;
+
+      const match = selectedOption.match(/(\d+) parcelas? de .* \(R\$ ([\d,.]+)\)/);
+
+      if (match) {
+        const numParcelas = match[1]; // Número de parcelas
+        const valorTotal = match[2]; // Valor total
+
+        const installmentData = { parcelas: numParcelas, valorTotal: valorTotal };
+
+        // Atualiza o state
+        setSelectedInstallment(installmentData);
+
+        // Atualiza o ref para garantir o valor atualizado
+        selectedInstallmentRef.current = installmentData;
+      }
+    });
+
+
+    return () => {
+      installmentsElement.removeEventListener("change", handleChange);
+    };
+  }, [mercadoPagoTeste]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let value = e.target.value.replace(/\D/g, ""); // Remove tudo que não for número
+
+    setMaskedValue(value);
+    setCleanValue(value); // Salva o número limpo para envio
+  };
+
+  const handleIdentificationTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const type = e.target.value; // Ex: "CPF" ou "CNPJ"
+    setCleanValueType(type);
+    if (type === "CNPJ") {
+      setMask("99.999.999/9999-99");
+    } else {
+      setMask("999.999.999-99");
+    }
+    // Reseta os campos do input quando o tipo é alterado
+    setMaskedValue("");
+    setCleanValue("");
+  };
+
+  const updateMask = () => {
+    setMask(cleanValueType === "CNPJ" ? "99.999.999/9999-99" : "999.999.999-99");
+    setMaskedValue(""); // Reseta o campo ao trocar a máscara
+    setCleanValue(""); // Limpa o valor salvo
+  };
+
+  useEffect(() => {
+    updateMask(); // Garante que a máscara inicial esteja correta com base no select
+  }, []);
+
+  const handleSubmit = async (_event: Event) => {
+
+    if (!freteSelecionado) {
+      toast.error("Por favor, selecione uma opção de frete");
+      return;
+    }
+  
+    if (!cardFormRef.current) return;
+  
+    const cardFormData = cardFormRef.current!.getCardFormData();
+
+    if (!cardFormData || !cardFormData.paymentMethodId || !cardFormData.token) {
+      console.warn("Dados do formulário incompletos");
+      return;
+    }
+  
+    const {
+      paymentMethodId,
+      issuerId: issuer_id,
+      cardholderEmail: email,
+      token,
+      installments,
+      identificationType,
+      identificationNumber,
+    } = cardFormData;
+
+    const selectedPaymentMethodId = 'credit_card'
+  
+    if (!selectedPaymentMethodId) {
+      toast.error('Selecione o tipo de transação');
+      return;
+    }
+
+    if (!firstName) return
+    if (!lastName) return
+  
+    const totalComFreteNumber = isNaN(Number(totalComFrete)) ? 0 : Number(totalComFrete);
+  
+    const valorTotalNumber = Number(
+      (selectedInstallment?.valorTotal || selectedInstallmentRef.current?.valorTotal || totalComFreteNumber)
+    );
+
+    const deviceId = (window as any).MP_DEVICE_SESSION_ID;
+    let status = "";
+    try {
+
+      const itemsFormatados: Item[] = items.map((item) => ({
+        id: item.id,
+        title: item.nome,
+        description: item.descricao,
+        quantity: item.quantidade,
+        unitaryValue: item.precoEmCentavos
+      }));
+      
+
+      const response = await postCredit(
+        token,
+        issuer_id,
+        paymentMethodId,
+        valorTotalNumber,
+        Number(installments),
+        description,
+        firstName,
+        lastName,
+        email,
+        identificationType,
+        identificationNumber,
+        'credit_card',
+        vendaId,
+        deviceId,
+        itemsFormatados
+      );
+      status = response.data.status;
+
+      const entregaRequest = {
+        toPostalCode: cep,
+        toName: usuario?.nome,
+        toPhone: usuario?.telefone,
+        toAddress: endereco.logradouro,
+        toCity: endereco.cidade,
+        toDocument: usuario?.numeroDocumento,
+        toNumber: endereco.numero,
+        toDistrict: endereco.bairro,
+        toComplemento: endereco.complemento,
+        receipt: true,
+        ownHand: false,
+        reverse: false,
+        nonCommercial: false,
+        insuranceValue: 1,
+        service: freteSelecionado?.id,
+        productName: produtos.map(p => p.nome),
+        productQuantity: produtos.map(p => p.quantidade),
+        productUnitaryValue: produtos.map(p => p.precoEmCentavos),
+        volume: {
+          height: packages.height,
+          width: packages.width,
+          length: packages.length,
+          weight: packages.weight
+        },
+        vendaId: vendaId
+      };
+  
+      await axios.post(`/venda/inserirFrete`, entregaRequest);
+      dispatch(clearCart());
+      navigate(`/status/${status}`);
+    } catch (error: any) {
+      navigate(`/status/${status}`);
+      console.error("Erro no pagamento:", error.response?.data || error.message);
+    }
+  }
+
+   useLayoutEffect(() => {
+
+    let isMounted = true;
+
+    if (initialPaymentType !== 'card') return;
+
+    const initCardForm = async () => {
+
+      if (cardFormRef.current) return;
+
+      if (!window.MercadoPago) {
+        await loadMercadoPago();
+      }
+
+      const mp = new window.MercadoPago(mercadoPagoTeste, { locale: "pt-BR" });
+
+      if (!isMounted || !formRef.current) return;
+
+      if (!endereco.numero) return;
+
+      
+
+      cardFormRef.current = mp.cardForm({
+        amount: totalComFrete.toString(),
+        iframe: true,
+        form: {
+          id: formRef.current.id,
+          cardNumber: { id: "form-checkout__cardNumber", placeholder: "Número do Cartão" },
+          expirationDate: { id: "form-checkout__expirationDate", placeholder: "MM/AA" },
+          securityCode: { id: "form-checkout__securityCode", placeholder: "Código de Segurança" },
+          cardholderName: { id: "form-checkout__cardholderName", placeholder: "Nome do Titular" },
+          issuer: { id: "form-checkout__issuer", placeholder: "Banco emissor" },
+          installments: { id: "form-checkout__installments", placeholder: "Parcelas" },
+          identificationType: { id: "form-checkout__identificationType", placeholder: "Tipo de Documento" },
+          identificationNumber: { id: "form-checkout__identificationNumber", placeholder: "Número do Documento" },
+          cardholderEmail: { id: "form-checkout__cardholderEmail", placeholder: "Email" },
+        },
+        callbacks: {
+          onFormMounted: (error: any) => {
+            if (error) return console.warn("Erro ao montar o formulário:", error);
+          },
+          onSubmit: (event: Event) => {
+            event.preventDefault();   // o SDK injeta o event, então a gente também previne
+            handleSubmit(event);      // dispara sua lógica
+          },          
+          onFetching: () => {
+            const progressBar = document.querySelector(".progress-bar");
+            progressBar?.removeAttribute("value");
+            return () => {
+              progressBar?.setAttribute("value", "0");
+            };
+          },
+        },
+      });
+    };
+
+    initCardForm();
+
+    return () => {
+      isMounted = false;
+      
+      // 7. Destruir instâncias ao desmontar
+      if (cardFormRef.current) {
+        cardFormRef.current.unmount();
+        cardFormRef.current = null;
+      }
+    }
+  }, [initialPaymentType, totalComFrete, vendaId, mercadoPagoTeste, navigate]);
 
   const buscarEndereco = async (cep: string) => {
     try {
@@ -313,33 +565,77 @@ const Pagamento: React.FC = () => {
             <button onClick={() => {
                   if (!freteSelecionado) { toast.error("Selecione frete"); return; }
                   if (!endereco.numero) { toast.error("Preencha o número"); return; }
-                  setMetodoPagamento('card');
+                  setInitialPaymentType('card');
                 }}
-                className={metodoPagamento==='card'? 'btn-selected':'btn'}>
+                className={initialPaymentType==='card'? 'btn-selected':'btn'}>
                 Cartão de crédito
             </button>
             <button onClick={() => {
                   if (!freteSelecionado) { toast.error("Selecione frete"); return; }
                   if (!endereco.numero) { toast.error("Preencha o número"); return; }
-                  setMetodoPagamento('pix');
+                  setInitialPaymentType('pix');
                 }
               }
-              className={metodoPagamento==='pix'? 'btn-selected':'btn'}>
+              className={initialPaymentType==='pix'? 'btn-selected':'btn'}>
               Pix
             </button>
           </div>
         
-          {metodoPagamento === "pix" && (
+          {initialPaymentType === "pix" ? (
             <Pix />
+          ) : (
+            <form
+              id="form-checkout"
+              ref={formRef}
+              className={`bg-white p-6 rounded-lg shadow-lg space-y-4 ${
+                initialPaymentType ? "visible" : "invisible"
+              }`}
+            >
+              <div id="form-checkout__cardNumber" className="h-10 border p-2 rounded"></div>
+              <div id="form-checkout__expirationDate" className="h-10 border p-2 rounded"></div>
+              <div id="form-checkout__securityCode" className="h-10 border p-2 rounded"></div>
+              <input type="text" id="form-checkout__cardholderName" className="w-full border p-2 rounded" />
+              <select id="form-checkout__issuer" className="w-full border p-2 rounded"></select>
+              <select
+                id="form-checkout__installments"
+                className={`w-full border p-2 rounded`}
+              ></select>
+              <select id="form-checkout__identificationType" value={cleanValueType} onChange={handleIdentificationTypeChange} className="w-full border p-2 rounded"></select>
+              <InputMask
+                mask={mask}
+                maskChar=""
+                value={maskedValue}
+                onChange={handleChange}
+              >
+                {(inputProps) => (
+                  <input
+                    {...inputProps}
+                    type="text"
+                    id="identificationMasked"
+                    className="w-full border p-2 rounded"
+                    placeholder="Número do Documento"
+                  />
+                )}
+              </InputMask>
+              {/* Campo oculto para envio */}
+              <input
+                type="hidden"
+                id="form-checkout__identificationNumber"
+                value={cleanValue}
+              />
+              <input type="email" id="form-checkout__cardholderEmail" className="w-full border p-2 rounded" />
+
+              <button
+                type="submit"
+                id="form-checkout__submit"
+                className="w-full cursor-pointer bg-blue-600 text-white p-2 rounded hover:bg-blue-700 transition"
+              >
+                Pagar
+              </button>
+              <progress value="0" className="w-full">Carregando...</progress>
+            </form>
+          
           )}
-        
-        <div className="grid place-items-center gap-2 mb-8">
-        {clientSecret && freteSelecionado && metodoPagamento === 'card' && (
-          <Elements stripe={stripePromise} options={{ clientSecret }}>
-            <CheckoutForm />
-          </Elements>
-        )}
-        </div>
       </div>
         
     </div>

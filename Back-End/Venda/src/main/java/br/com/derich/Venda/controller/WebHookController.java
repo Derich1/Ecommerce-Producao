@@ -1,12 +1,11 @@
 package br.com.derich.Venda.controller;
 
-
 import br.com.derich.Venda.entity.Venda;
+import br.com.derich.Venda.handler.CompraFreteHandler;
 import br.com.derich.Venda.repository.IVendaRepository;
-import com.stripe.model.Event;
-import com.stripe.model.PaymentIntent;
-import com.stripe.net.Webhook;
-import io.github.cdimascio.dotenv.Dotenv;
+import com.mercadopago.client.payment.PaymentClient;
+import com.mercadopago.exceptions.MPApiException;
+import com.mercadopago.resources.payment.Payment;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,91 +13,58 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
+// Endpoint que recebe as notificações do mercado pago em relação ao status da venda
 @CrossOrigin(origins = {"https://voceperfumada.com.br", "https://www.voceperfumada.com.br"}, allowedHeaders = "*")
 @RestController
 @RequestMapping("/webhook")
 public class WebHookController {
 
-    Dotenv dotenv = Dotenv.load();
     private static final Logger logger = LoggerFactory.getLogger(WebHookController.class);
 
     @Autowired
     private IVendaRepository vendaRepository;
 
-    private String endpointSecret = dotenv.get("STRIPE_WEBHOOK_SECRET");
-
-    @PostMapping
-    public ResponseEntity<String> handle(
-            @RequestHeader("Stripe-Signature") String sig,
-            @RequestBody String payload) {
-
-        logger.info("Endpoint chamado com sucesso");
+    @PostMapping("/notificacao")
+    public ResponseEntity<String> receberNotificacao(@RequestBody(required = false) Map<String, Object> payload) {
         try {
-            Event event = Webhook.constructEvent(payload, sig, endpointSecret);
-            String type = event.getType();
+            logger.info("Webhook recebido: {}", payload);
 
-            // Extrai o objeto comum
-            PaymentIntent intent = (PaymentIntent) event
-                    .getDataObjectDeserializer()
-                    .getObject()
-                    .orElseThrow(() -> new RuntimeException("Não foi possível desserializar o PaymentIntent"));
+            if (payload == null || !payload.containsKey("data")) {
+                return ResponseEntity.ok("Notificação recebida sem dados relevantes");
+            }
 
-            // Determina os novos valores com base no tipo de evento
-            StatusPagamentoData dados = mapEventToStatus(type, intent.getId());
+            Map<String, Object> data = (Map<String, Object>) payload.get("data");
 
-            // Atualiza a Venda em um único lugar
-            Venda venda = vendaRepository
-                    .findByIntentId(intent.getId())
-                    .orElseThrow(() -> new RuntimeException("Venda não encontrada"));
-            venda.setStatus(dados.statusGeral);
-            venda.setStatusPagamento(dados.statusPagamento);
-            venda.setMetodoPagamento(dados.metodoPagamento);
+            if (data == null || !data.containsKey("id")) {
+                return ResponseEntity.ok("Notificação recebida sem ID de pagamento");
+            }
+
+            String pagamentoIdStr = String.valueOf(data.get("id"));
+            Long pagamentoId = Long.parseLong(pagamentoIdStr);
+
+            PaymentClient client = new PaymentClient();
+            Payment payment = client.get(pagamentoId);
+
+            Venda venda = vendaRepository.findByPagamentoId(pagamentoId);
+            if (venda == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Venda não encontrada");
+            }
+
+            venda.setStatus(payment.getStatus());
             vendaRepository.save(venda);
 
-            return ResponseEntity.ok("");
+            return ResponseEntity.ok("Status atualizado: " + payment.getStatus());
+
+        } catch (MPApiException e) {
+            logger.error("Erro no webhook do Mercado Pago: {}", e.getApiResponse().getContent());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Erro interno");
         } catch (Exception e) {
-            logger.error("Erro ao processar webhook Stripe", e);
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("");
+            logger.error("Erro no webhook do Mercado Pago", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Erro interno");
         }
     }
-
-    // Classe auxiliar para agrupar dados de atualização
-    private static class StatusPagamentoData {
-        final String statusGeral;
-        final String statusPagamento;
-        final String metodoPagamento;
-        StatusPagamentoData(String geral, String pag, String metodo) {
-            this.statusGeral = geral;
-            this.statusPagamento = pag;
-            this.metodoPagamento = metodo;
-        }
-    }
-
-    // Mapeia event type para dados de status
-    private StatusPagamentoData mapEventToStatus(String eventType, String intentId) {
-        switch (eventType) {
-            case "payment_intent.succeeded":
-                return new StatusPagamentoData(
-                        "Concluída",
-                        "Aprovado",
-                        "Cartão de crédito"
-                );
-            case "payment_intent.payment_failed":
-                return new StatusPagamentoData(
-                        "Concluída",
-                        "Recusado",
-                        "Cartão de crédito"
-                );
-            case "payment_intent.processing":
-                return new StatusPagamentoData(
-                        "Concluída",
-                        "Processando",
-                        "Cartão de crédito"
-                );
-            default:
-                throw new RuntimeException("Evento não tratado: " + eventType);
-        }
-    }
-
 }
-

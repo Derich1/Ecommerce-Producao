@@ -1,7 +1,9 @@
 package br.com.derich.Venda.controller;
 
 import br.com.derich.DTO.VendaDTO;
+import br.com.derich.Venda.DTO.PagamentoCartaoRequestDTO;
 import br.com.derich.Venda.DTO.PaymentPixRequestDTO;
+import br.com.derich.Venda.DTO.PaymentResponseDTO;
 import br.com.derich.Venda.DTO.melhorenvio.*;
 import br.com.derich.Venda.entity.Venda;
 import br.com.derich.Venda.exception.ApiException;
@@ -12,8 +14,11 @@ import br.com.derich.Venda.repository.IVendaRepository;
 import br.com.derich.Venda.service.VendaService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mercadopago.client.preference.*;
 import com.mercadopago.exceptions.MPApiException;
+import com.mercadopago.exceptions.MPException;
 import com.mercadopago.resources.payment.Payment;
+import com.mercadopago.resources.preference.Preference;
 import com.stripe.Stripe;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
@@ -53,9 +58,6 @@ public class VendaController {
 
     @Autowired
     private ObjectMapper objectMapper;
-    Dotenv dotenv = Dotenv.load();
-    String apiKey = dotenv.get("STRIPE_SECRET_KEY");
-
     private final CompraFreteHandler compraFreteHandler;
     private final GeracaoEtiquetaHandler geracaoEtiquetaHandler;
     private final ImprimirEtiquetaHandler impressaoEtiquetaHandler;
@@ -75,44 +77,73 @@ public class VendaController {
     }
 
     @PostMapping("/criar")
-    public ResponseEntity<?> criarVenda(@Valid @RequestBody VendaDTO vendaDTO) throws JsonProcessingException {
+    public ResponseEntity<?> criarVenda(@Valid @RequestBody VendaDTO vendaDTO) {
 
-        logger.info("endpoint criar venda chamado com objeto vendadto: {}", objectMapper.writeValueAsString(vendaDTO));
         Venda venda = vendaService.salvarVenda(vendaDTO);
-        logger.info("venda no db no criar intencao: {}", objectMapper.writeValueAsString(venda));
 
-        double pesoTotal = venda.getProdutos().stream()
-                .mapToDouble(p -> p.getWeight() * p.getQuantidade())
-                .sum();
+        try {
+            // Cria um objeto preferência
+            PreferenceClient client = new PreferenceClient();
 
-        return ResponseEntity.ok(Map.of(
-                "id", venda.getId(),
-                "vendaPeso", pesoTotal
-        ));
+            // Cria itens na preferência
+            List<PreferenceItemRequest> items = new ArrayList<>();
+
+            for (var produto : vendaDTO.getProdutos()) { // Supondo que vendaDTO tenha uma lista de produtos
+                PreferenceItemRequest item =
+                        PreferenceItemRequest.builder()
+                                .id(String.valueOf(produto.getProdutoId())) // ID do produto
+                                .title(produto.getNome()) // Nome do produto
+                                .quantity(produto.getQuantidade()) // Quantidade
+                                .currencyId("BRL") // Moeda
+                                .unitPrice(new BigDecimal(produto.getPrecoUnitario())) // Preço unitário
+                                .build();
+
+                items.add(item);
+            }
+
+            PreferenceRequest preferenceRequest = PreferenceRequest.builder()
+                    .items(items)
+                    .payer(
+                            PreferencePayerRequest.builder()
+                                    .email(vendaDTO.getEmailCliente()) // Supondo que vendaDTO tenha email do cliente
+                                    .build()
+                    )
+                    .backUrls(
+                            PreferenceBackUrlsRequest.builder()
+                                    .success("https://voceperfumada.com.br/sucesso")
+                                    .failure("https://voceperfumada.com.br/falha")
+                                    .pending("https://voceperfumada.com.br/pendente")
+                                    .build()
+                    )
+                    .autoReturn("approved")
+                    .build();
+
+            Preference response = client.create(preferenceRequest);
+
+            double pesoTotal = venda.getProdutos().stream()
+                    .mapToDouble(p -> p.getWeight() * p.getQuantidade())
+                    .sum();
+
+            return ResponseEntity.ok(Map.of(
+                    "id", venda.getId(),
+                    "preferenceId", response.getId(),
+                    "vendaPeso", pesoTotal
+            ));
+
+        } catch (MPException ex) {
+            ex.printStackTrace();
+            ex.getMessage();
+        } catch (MPApiException e) {
+            throw new RuntimeException(e);
+        }
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
     }
 
-    @PostMapping("/criarIntencaoPagamento")
-    public Map<String, String> criarIntencaoPagamento(@Valid @RequestBody VendaDTO vendaDTO) throws StripeException, JsonProcessingException {
-        logger.info("endpoint criar intencao de pagamento chamado com objeto vendadto: {}", objectMapper.writeValueAsString(vendaDTO));
-
-        Stripe.apiKey = apiKey;
-
-        PaymentIntentCreateParams params = PaymentIntentCreateParams.builder()
-                .setAmount(vendaDTO.getAmount())
-                .setCurrency("brl")
-                .build();
-
-        PaymentIntent intent = PaymentIntent.create(params);
-
-        Venda venda = vendaRepository.findById(vendaDTO.getVendaId()).orElseThrow(() -> new RuntimeException("Venda não encontrada"));
-        logger.info("venda no db no criar intencao: {}", objectMapper.writeValueAsString(venda));
-
-        venda.setTotal(BigDecimal.valueOf(vendaDTO.getAmount()).divide(new BigDecimal(100), 2, RoundingMode.HALF_UP));
-        venda.setIntentId(intent.getId());
-
-        vendaRepository.save(venda);
-
-        return Collections.singletonMap("clientSecret", intent.getClientSecret());
+    @PostMapping("/processarPagamento")
+    public ResponseEntity<PaymentResponseDTO> processarPagamento(@RequestBody PagamentoCartaoRequestDTO pagamentoCartaoRequestDTO) throws Exception {
+        PaymentResponseDTO payment = vendaService.processarPagamento(pagamentoCartaoRequestDTO);
+        return ResponseEntity.status(HttpStatus.CREATED).body(payment);
     }
 
     @PostMapping("/pix")

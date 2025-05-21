@@ -3,7 +3,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "../../Redux/store";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { setPesoTotal, setProdutos, setTotal, setVendaId } from "../../Redux/vendaSlice";
+import { setPesoTotal, setPreferenceId, setProdutos, setTotal, setVendaId } from "../../Redux/vendaSlice";
 import { setCep } from "../../Redux/enderecoSlice";
 import { setFretes } from "../../Redux/freteSlice";
 import { useBoxPacking } from "../../Hooks/useBoxPacking";
@@ -189,7 +189,7 @@ const Compra: React.FC = () => {
           imagemUrl: item.imagemUrl,
           weight: item.weight
         })),
-      total: totalPrice,
+      total: totalPrice / 100,
       status: "Pendente",
       metodoPagamento: "",
       statusPagamento: "Pendente",
@@ -213,6 +213,7 @@ const Compra: React.FC = () => {
         itemsToCheckout
           .filter(item => item.quantidade > 0)
           .map(item => ({
+            produtoId: item.id,
             id: item.id,
             quantidade: item.quantidade,
             nome: item.nome,
@@ -222,8 +223,10 @@ const Compra: React.FC = () => {
             descricao: item.descricao
           }))
       ));
+      dispatch(setPreferenceId(vendaResponse.preferenceId));
       dispatch(setTotal(totalPrice / 100));
       dispatch(setPesoTotal(peso));
+      console.log("PreferenceId: ", vendaResponse.preferenceId)
 
       // Validação do empacotamento
       if (!packagingResult) {
@@ -231,6 +234,7 @@ const Compra: React.FC = () => {
         return;
       }
 
+      // Envia o pacote único para o Redux e para o payload do frete
       dispatch(setPackage(packagingResult));
 
       const freteRequest = {
