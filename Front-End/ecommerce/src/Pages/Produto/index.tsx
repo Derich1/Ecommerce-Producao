@@ -9,6 +9,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "../../Redux/store";
 import { canAddToCart } from "../../Hooks/addToCart";
 import { useHandleBuyNow } from "../../Hooks/buyNow";
+import { toast } from "react-toastify";
 
 type Product = {
   id: string;
@@ -147,8 +148,9 @@ export default function Produto() {
           descricao: product.descricao
         })
       );
+      toast.success("Produto adicionado ao carrinho")
     } else {
-      alert("Estoque insuficiente para adicionar este item.");
+      toast.error("Estoque insuficiente para adicionar este item.");
     }
   };
 

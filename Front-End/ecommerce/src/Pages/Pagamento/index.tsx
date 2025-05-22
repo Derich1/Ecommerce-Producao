@@ -52,7 +52,7 @@ const Pagamento: React.FC = () => {
   const produtos = useSelector((state: RootState) => state.venda.produtos)
   const totalVenda = Number(useSelector((state: RootState) => state.venda.total) || 0)
   const valorFrete = Number(freteSelecionado?.price) || 0
-  const totalComFrete = Math.round((totalVenda + valorFrete) * 100) / 100; 
+  const totalComFrete = Math.round(totalVenda + valorFrete) / 100; 
   const [loading, setLoading] = useState<boolean>(true);
   const [initialPaymentType, setInitialPaymentType] = useState<InitialPaymentType>()
   const cardFormRef = useRef<any>(null);
@@ -71,6 +71,7 @@ const Pagamento: React.FC = () => {
   const [cleanValue, setCleanValue] = useState("");
   const [mask, setMask] = useState("999.999.999-99"); // Começa com a máscara de CPF
   const [cleanValueType, setCleanValueType] = useState("")
+  const desconto = useSelector((state: RootState) => state.cupom.desconto)
   
   if (!packages) return
 
@@ -557,6 +558,18 @@ const Pagamento: React.FC = () => {
                 </span>
                 </div>
             </div>
+            {desconto !== 0 && (
+            <div className="flex items-center text-green-800 font-semibold text-lg">
+              <svg
+                className="w-5 h-5 mr-1"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path d="M9.049 2.927C9.432 2.202 10.568 2.202 10.951 2.927l1.286 2.598a1 1 0 00.753.547l2.866.416c.82.119 1.147 1.127.554 1.706l-2.074 2.022a1 1 0 00-.287.885l.49 2.854c.14.816-.716 1.434-1.447 1.05L10 13.347l-2.568 1.35c-.731.384-1.587-.234-1.447-1.05l.49-2.854a1 1 0 00-.287-.885L4.114 7.178c-.593-.579-.266-1.587.554-1.706l2.866-.416a1 1 0 00.753-.547L9.049 2.927z" />
+              </svg>
+              {desconto}% de desconto
+            </div>
+          )}
         </div>
 
         <div className="bg-white p-6 rounded-xl shadow-sm">

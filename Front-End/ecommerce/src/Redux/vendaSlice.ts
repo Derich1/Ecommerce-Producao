@@ -64,6 +64,7 @@ const vendaSlice = createSlice({
       state.preferenceId = action.payload;
     },
     setTotal: (state, action: PayloadAction<number>) => {
+      console.log('setTotal payload:', action.payload);
       state.total = action.payload;
     },
     resetVenda: () => initialState, // Reseta os dados da venda

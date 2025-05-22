@@ -8,6 +8,7 @@ import { setCep } from "../../Redux/enderecoSlice";
 import { setFretes } from "../../Redux/freteSlice";
 import { useBoxPacking } from "../../Hooks/useBoxPacking";
 import { setPackage } from "../../Redux/packageSlice";
+import { setDesconto } from "../../Redux/cupomSlice";
 
 interface Box {
   id: number;
@@ -48,6 +49,11 @@ interface Package {
   }[];
 }
 
+interface FormData {
+  address: string;
+  cupom: string; // opcional aqui
+};
+
 const Compra: React.FC = () => {
   const cartItems = useSelector((state: RootState) => state.cart.items);
   const immediatePurchase = useSelector((state: RootState) => state.venda.immediatePurchase);
@@ -56,6 +62,11 @@ const Compra: React.FC = () => {
   const navigate = useNavigate();
   const user = useSelector((state: RootState) => state.user);
   const dispatch = useDispatch();
+  const desconto = useSelector((state: RootState) => state.cupom.desconto)
+  const [mensagem, setMensagem] = useState("")
+  const [novoTotal, setNovoTotal] = useState<number | null>(null)
+  const totalRedux = useSelector((state: RootState) => state.venda.total)
+  const [cupomAplicado, setCupomAplicado] = useState<boolean | null>(null);
 
   const products: ProductDimensions[] = itemsToCheckout.map(item => ({
     id: item.id,
@@ -126,8 +137,9 @@ const Compra: React.FC = () => {
     calculatePackaging();
   }, []); // Se necessário, adicione dependências
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     address: "",
+    cupom: ""
   });
 
   const [cepError, setCepError] = useState("");
@@ -167,6 +179,44 @@ const Compra: React.FC = () => {
     }
   };
 
+  const handleCupom = async() => {
+    const applyCouponRequest = {
+      code: formData.cupom,
+      cartTotal: totalPrice,
+    }
+    
+    try {
+      const response = await axios.post(
+        '/cupom/apply', 
+        applyCouponRequest, 
+        { headers: { "Content-Type": "application/json" } }
+      )
+
+      setMensagem(response.data.message)
+      setNovoTotal(response.data.newTotal)
+      console.log(response.data)
+
+      if (response.data.valid === true){
+        setCupomAplicado(true)
+        dispatch(setDesconto(response.data.discountValue))
+        dispatch(setTotal(response.data.newTotal))
+      } else {
+        setCupomAplicado(false)
+      }
+    } catch (error: any) {
+      console.log(error)
+    }
+    
+  }
+
+  const handleCupomChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const {name, value} = e.target
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }))
+  }
+
   const finalizarCompra = async () => {
     // Validações iniciais
     if (cepError || formData.address.length < 9) return;
@@ -189,7 +239,7 @@ const Compra: React.FC = () => {
           imagemUrl: item.imagemUrl,
           weight: item.weight
         })),
-      total: totalPrice / 100,
+      total: totalRedux,
       status: "Pendente",
       metodoPagamento: "",
       statusPagamento: "Pendente",
@@ -224,7 +274,6 @@ const Compra: React.FC = () => {
           }))
       ));
       dispatch(setPreferenceId(vendaResponse.preferenceId));
-      dispatch(setTotal(totalPrice / 100));
       dispatch(setPesoTotal(peso));
       console.log("PreferenceId: ", vendaResponse.preferenceId)
 
@@ -312,7 +361,20 @@ const Compra: React.FC = () => {
               </div>
             ))}
             
+            {novoTotal ? (
             <div className="mt-6 pt-4 border-t border-gray-200">
+              <div className="flex justify-between items-center">
+                <span className="text-lg font-semibold text-gray-700">Total:</span>
+                <span className="text-2xl font-bold text-green-600">
+                  {new Intl.NumberFormat("pt-BR", {
+                    style: "currency",
+                    currency: "BRL",
+                  }).format(novoTotal / 100)}
+                </span>
+              </div>
+            </div>
+            ) : (
+              <div className="mt-6 pt-4 border-t border-gray-200">
               <div className="flex justify-between items-center">
                 <span className="text-lg font-semibold text-gray-700">Total:</span>
                 <span className="text-2xl font-bold text-green-600">
@@ -323,6 +385,8 @@ const Compra: React.FC = () => {
                 </span>
               </div>
             </div>
+            )}
+            
           </div>
         )}
       </div>
@@ -360,6 +424,57 @@ const Compra: React.FC = () => {
               </svg>
               {cepError}
             </p>
+          )}
+        </div>
+
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-3">
+          <label htmlFor="cupom" className="block text-sm font-medium text-gray-700">
+            Cupom de Desconto
+          </label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              id="cupom"
+              name="cupom"
+              placeholder="Insira seu código"
+              value={formData.cupom}
+              onChange={handleCupomChange}
+              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-transparent transition"
+            />
+            <button
+              type="button"
+              onClick={handleCupom}
+              className="px-6 py-2 cursor-pointer bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg shadow-md transition transform hover:scale-105 disabled:opacity-50"
+              disabled={!formData.cupom.trim()}
+            >
+              Adicionar
+            </button>
+          </div>
+          {/* Mensagem de erro ou sucesso */}
+          {mensagem && (
+            <p
+              className={`
+                text-sm font-medium 
+                ${cupomAplicado ? 'text-green-700' : 'text-red-600'}
+                bg-opacity-20 p-2 rounded
+                ${cupomAplicado ? 'bg-green-100' : 'bg-red-100'}
+              `}
+            >
+              {mensagem}
+            </p>
+          )}
+          {/* Indicador de desconto aplicado */}
+          {cupomAplicado && (
+            <div className="flex items-center text-green-800 font-semibold text-sm">
+              <svg
+                className="w-5 h-5 mr-1"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path d="M9.049 2.927C9.432 2.202 10.568 2.202 10.951 2.927l1.286 2.598a1 1 0 00.753.547l2.866.416c.82.119 1.147 1.127.554 1.706l-2.074 2.022a1 1 0 00-.287.885l.49 2.854c.14.816-.716 1.434-1.447 1.05L10 13.347l-2.568 1.35c-.731.384-1.587-.234-1.447-1.05l.49-2.854a1 1 0 00-.287-.885L4.114 7.178c-.593-.579-.266-1.587.554-1.706l2.866-.416a1 1 0 00.753-.547L9.049 2.927z" />
+              </svg>
+              Você ganhou {desconto}% de desconto!
+            </div>
           )}
         </div>
 
