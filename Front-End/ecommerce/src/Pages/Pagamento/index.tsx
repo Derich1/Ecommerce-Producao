@@ -53,6 +53,10 @@ const Pagamento: React.FC = () => {
   const totalVenda = Number(useSelector((state: RootState) => state.venda.total) || 0)
   const valorFrete = Number(freteSelecionado?.price) || 0
   const totalComFrete = totalVenda + valorFrete
+  const totalVendaCentavos = totalVenda * 100
+  const totalPixCentavos = Math.round(totalVendaCentavos * 0.95)
+  const freteCentavos =  valorFrete * 100
+  const totalPixComFrete = (totalPixCentavos + freteCentavos) / 100
   const [loading, setLoading] = useState<boolean>(true);
   const [initialPaymentType, setInitialPaymentType] = useState<InitialPaymentType>()
   const cardFormRef = useRef<any>(null);
@@ -72,6 +76,7 @@ const Pagamento: React.FC = () => {
   const [mask, setMask] = useState("999.999.999-99"); // Começa com a máscara de CPF
   const [cleanValueType, setCleanValueType] = useState("")
   const desconto = useSelector((state: RootState) => state.cupom.desconto)
+  const cupom = useSelector((state: RootState) => state.cupom.cupom)
   
   if (!packages) return
 
@@ -549,13 +554,22 @@ const Pagamento: React.FC = () => {
                 </span>
                 </div>
                 <div className="flex justify-between mt-2 items-center">
-                <span className="text-xl font-bold text-gray-800">Total:</span>
-                <span className="text-2xl font-bold text-green-600">
-                  {new Intl.NumberFormat('pt-BR', {
-                          style: 'currency',
-                          currency: 'BRL'
-                        }).format(totalComFrete)}
-                </span>
+                  <span className="text-xl font-bold text-gray-800">Total no crédito:</span>
+                  <span className="text-2xl font-bold text-green-600">
+                    {new Intl.NumberFormat('pt-BR', {
+                            style: 'currency',
+                            currency: 'BRL'
+                          }).format(totalComFrete)}
+                  </span>
+                </div>
+                <div className="flex justify-between mt-2 items-center">
+                  <span className="text-xl font-bold text-gray-800">Total no pix:</span>
+                  <span className="text-2xl font-bold text-green-600">
+                    {new Intl.NumberFormat('pt-BR', {
+                            style: 'currency',
+                            currency: 'BRL'
+                          }).format(totalPixComFrete)}
+                  </span>
                 </div>
             </div>
             {desconto !== 0 && (
@@ -567,7 +581,7 @@ const Pagamento: React.FC = () => {
               >
                 <path d="M9.049 2.927C9.432 2.202 10.568 2.202 10.951 2.927l1.286 2.598a1 1 0 00.753.547l2.866.416c.82.119 1.147 1.127.554 1.706l-2.074 2.022a1 1 0 00-.287.885l.49 2.854c.14.816-.716 1.434-1.447 1.05L10 13.347l-2.568 1.35c-.731.384-1.587-.234-1.447-1.05l.49-2.854a1 1 0 00-.287-.885L4.114 7.178c-.593-.579-.266-1.587.554-1.706l2.866-.416a1 1 0 00.753-.547L9.049 2.927z" />
               </svg>
-              {desconto}% de desconto
+              Cupom {cupom} {desconto}% de desconto
             </div>
           )}
         </div>
