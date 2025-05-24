@@ -244,6 +244,7 @@ public class VendaService {
         Venda venda = vendaRepository.findById(request.vendaId())
                 .orElseThrow(() -> new RuntimeException("Venda não encontrada"));
 
+        venda.setTotal(request.transactionAmount());
         venda.setStatus("Aprovado");
         venda.setMetodoPagamento("Pix");
         venda.setStatusPagamento(createdPayment.getStatus());

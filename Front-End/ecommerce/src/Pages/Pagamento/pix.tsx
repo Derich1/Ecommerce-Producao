@@ -23,8 +23,11 @@ const Pix: React.FC = () => {
 
   const freteSelecionado = useSelector((state: RootState) => state.frete.freteSelecionado);
   const totalVenda = Number(useSelector((state: RootState) => state.venda.total) || 0)
+  const totalVendaCentavos = totalVenda * 100
+  const totalDescontadoCentavos = Math.round(totalVendaCentavos * 0.95)
   const valorFrete = Number(freteSelecionado?.price) || 0
-  const totalComFrete = Math.round((totalVenda + valorFrete) * 100) / 100; 
+  const freteCentavos =  valorFrete * 100
+  const totalComFrete = (totalDescontadoCentavos + freteCentavos) / 100
 
   const tipoDeDocumento = () => {  
     if (user?.numeroDocumento.length === 11 ){
@@ -43,7 +46,10 @@ const Pix: React.FC = () => {
       try {
         const dateOfExpiration = new Date();
         dateOfExpiration.setMinutes(dateOfExpiration.getMinutes() + 30); // Expira em 30 minutos
-  
+        console.log(totalVendaCentavos)
+        console.log(totalDescontadoCentavos)
+        console.log(freteCentavos)
+        console.log(totalComFrete)
         const payload = {
           transactionAmount: totalComFrete,
           paymentMethodId: "pix",
@@ -72,6 +78,7 @@ const Pix: React.FC = () => {
     
       } catch (error: any) {
         setError(error.response?.data?.error || "Erro ao gerar Pix");
+        console.log(totalComFrete)
       } finally {
         setLoading(false)
       }

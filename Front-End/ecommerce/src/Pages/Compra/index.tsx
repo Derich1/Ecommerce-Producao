@@ -276,6 +276,7 @@ const Compra: React.FC = () => {
       dispatch(setPreferenceId(vendaResponse.preferenceId));
       dispatch(setPesoTotal(peso));
       console.log("PreferenceId: ", vendaResponse.preferenceId)
+      dispatch(setTotal(totalPrice / 100))
 
       // Validação do empacotamento
       if (!packagingResult) {

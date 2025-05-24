@@ -52,7 +52,7 @@ const Pagamento: React.FC = () => {
   const produtos = useSelector((state: RootState) => state.venda.produtos)
   const totalVenda = Number(useSelector((state: RootState) => state.venda.total) || 0)
   const valorFrete = Number(freteSelecionado?.price) || 0
-  const totalComFrete = Math.round(totalVenda + valorFrete) / 100; 
+  const totalComFrete = totalVenda + valorFrete
   const [loading, setLoading] = useState<boolean>(true);
   const [initialPaymentType, setInitialPaymentType] = useState<InitialPaymentType>()
   const cardFormRef = useRef<any>(null);

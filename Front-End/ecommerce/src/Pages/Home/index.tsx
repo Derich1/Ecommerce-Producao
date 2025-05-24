@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { applyFilters, setProducts, updateSelectedCategory } from "../../Redux/productSlice";
 import { RootState } from "../../Redux/store";
 import { IoFilter } from "react-icons/io5";
+import calcularPrecos from "../../Hooks/calcularPreco";
 
 type Product = {
     id: string;
@@ -30,7 +31,6 @@ export default function Home() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const categorias = ["Todos", "Perfume", "Colônia", "Refil", "Sabonete", "Body Splash", "Sabonete Líquido", "Refil", "Creme", "Hidratante"]
     const selectedCategory = useSelector((state: RootState) => state.products.selectedCategory);
-
 
     useEffect(() => {
         dispatch(applyFilters()); // Garante que os filtros são aplicados ao carregar
@@ -127,6 +127,12 @@ export default function Home() {
                                 ? Math.round(((product.precoEmCentavos - product.promotionalPrice) / product.precoEmCentavos) * 100)
                                 : null;
 
+                            const { pixComDesconto, tresVezesSemJuros } = calcularPrecos(
+                                isPromoActive && product.promotionalPrice
+                                    ? { precoEmCentavos: product.promotionalPrice }
+                                    : { precoEmCentavos: product.precoEmCentavos }
+                            );
+
                             return (
                                 <li 
                                     key={product.id}
@@ -167,12 +173,17 @@ export default function Home() {
                                                         </span>
                                                     </div>
                                                 ) : (
-                                                    <p className="text-xl font-bold text-gray-800">
-                                                        {new Intl.NumberFormat("pt-BR", {
-                                                            style: "currency",
-                                                            currency: "BRL",
-                                                        }).format(product.precoEmCentavos / 100)}
-                                                    </p>
+                                                    <>
+                                                        <p className="text-xl font-bold text-rose-300">
+                                                            {pixComDesconto} no pix
+                                                        </p>
+                                                        <p className="text-sm text-rose-300">
+                                                            5% de desconto
+                                                        </p>
+                                                        <p className="text-base font-bold text-gray-800">
+                                                            até 3x de {tresVezesSemJuros} sem juros
+                                                        </p>
+                                                    </>
                                                 )}
                                             </div>
                                         ) : (
