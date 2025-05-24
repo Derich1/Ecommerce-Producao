@@ -199,7 +199,7 @@ const Compra: React.FC = () => {
       if (response.data.valid === true){
         setCupomAplicado(true)
         dispatch(setDesconto(response.data.discountValue))
-        dispatch(setTotal(response.data.newTotal))
+        dispatch(setTotal(response.data.newTotal / 100))
       } else {
         setCupomAplicado(false)
       }
@@ -276,7 +276,10 @@ const Compra: React.FC = () => {
       dispatch(setPreferenceId(vendaResponse.preferenceId));
       dispatch(setPesoTotal(peso));
       console.log("PreferenceId: ", vendaResponse.preferenceId)
-      dispatch(setTotal(totalPrice / 100))
+
+      if (!cupomAplicado){
+        dispatch(setTotal(totalPrice / 100))
+      }
 
       // Validação do empacotamento
       if (!packagingResult) {
