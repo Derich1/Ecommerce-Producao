@@ -77,6 +77,7 @@ const Pagamento: React.FC = () => {
   const [cleanValueType, setCleanValueType] = useState("")
   const desconto = useSelector((state: RootState) => state.cupom.desconto)
   const cupom = useSelector((state: RootState) => state.cupom.cupom)
+  const tipoCupom = useSelector((state: RootState) => state.cupom.tipoCupom)
   
   if (!packages) return
 
@@ -581,7 +582,15 @@ const Pagamento: React.FC = () => {
               >
                 <path d="M9.049 2.927C9.432 2.202 10.568 2.202 10.951 2.927l1.286 2.598a1 1 0 00.753.547l2.866.416c.82.119 1.147 1.127.554 1.706l-2.074 2.022a1 1 0 00-.287.885l.49 2.854c.14.816-.716 1.434-1.447 1.05L10 13.347l-2.568 1.35c-.731.384-1.587-.234-1.447-1.05l.49-2.854a1 1 0 00-.287-.885L4.114 7.178c-.593-.579-.266-1.587.554-1.706l2.866-.416a1 1 0 00.753-.547L9.049 2.927z" />
               </svg>
-              Cupom {cupom} {desconto}% de desconto
+              {tipoCupom === 'PERCENT' ? (
+                <>
+                  Cupom {cupom} {desconto}% de desconto
+                </>
+                ) : (
+                  <>
+                   Cupom {cupom} R${desconto} de desconto
+                  </>
+                )}
             </div>
           )}
         </div>

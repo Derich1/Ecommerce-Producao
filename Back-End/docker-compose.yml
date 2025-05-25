@@ -92,5 +92,24 @@ services:
     depends_on:
       - service-discovery
       - ecommerce-mongo-database
+  cupom:
+    build:
+      context: ./Cupom
+    image: cupom
+    pull_policy: never
+    container_name: "ecommerce-cupom"
+    environment:
+      - spring.data.mongodb.uri=${mongoDBCupom}
+      - PORT=8085
+      - DISCOVERY_HOST=service-discovery
+    networks:
+      - ecommerce-net
+    ports:
+      - "8085:8085"
+    env_file:
+      - .env
+    depends_on:
+      - service-discovery
+      - ecommerce-mongo-database
 volumes: 
   mongo_data:

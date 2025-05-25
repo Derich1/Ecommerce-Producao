@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@CrossOrigin(origins = {"https://voceperfumada.com.br", "https://www.voceperfumada.com.br"}, allowedHeaders = "*")
 @RestController
 @RequestMapping("/cliente")
 public class ClienteController {
@@ -31,7 +32,6 @@ public class ClienteController {
 
     private static final Logger logger = LoggerFactory.getLogger(ClienteController.class);
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequestDTO loginRequest) {
         try {
@@ -46,7 +46,6 @@ public class ClienteController {
         }
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/cadastrar")
     public ResponseEntity<?> cadastrarCliente(@RequestBody ClienteRequestDTO data) {
 
@@ -86,20 +85,17 @@ public class ClienteController {
         }
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @GetMapping("/perfil")
     public ResponseEntity<?> buscarDadosUsuario(@RequestHeader("Authorization") String token) {
         return clienteService.buscarDadosUsuario(token);
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/verify-password")
     public ResponseEntity<?> verificarSenha(@RequestBody SenhaRequestDTO request) {
         boolean isValid = clienteService.verifyPassword(request.senhaAtual());
         return ResponseEntity.ok(Collections.singletonMap("valid", isValid));
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/change-password")
     public ResponseEntity<?> alterarSenha(@RequestBody MudarSenhaRequestDTO request) {
         boolean changed = clienteService.changePassword(request.senhaNova());
@@ -109,21 +105,18 @@ public class ClienteController {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Collections.singletonMap("error", "Erro ao alterar senha."));
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/favoritos")
     public ResponseEntity<?> adicionarProdutoFavorito(@RequestBody FavoritoRequestDTO favoritoRequest) {
         clienteService.adicionarProdutoFavorito(favoritoRequest.email(), favoritoRequest.produtoId());
         return ResponseEntity.ok("Produto adicionado aos favoritos!");
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @DeleteMapping("/favoritos")
     public ResponseEntity<?> removerFavorito(@RequestBody FavoritoRequestDTO favoritoRequest) {
         clienteService.removerProdutoFavorito(favoritoRequest.email(), favoritoRequest.produtoId());
         return ResponseEntity.ok("Produto removido dos favoritos");
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @GetMapping("/favoritos")
     public ResponseEntity<?> listarFavoritos(@RequestHeader("Authorization") String token) {
         try {// Removendo "Bearer " do token

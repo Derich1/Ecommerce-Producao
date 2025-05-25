@@ -1,4 +1,4 @@
-package br.com.derich.Venda;
+package br.com.derich.Cupom;
 
 public enum DiscountType {
     FIXED,

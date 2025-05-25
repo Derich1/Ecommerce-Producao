@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = {"https://voceperfumada.com.br", "https://www.voceperfumada.com.br"}, allowedHeaders = "*")
 @RestController
 @RequestMapping("/produto")
 public class ProdutoController {
@@ -18,27 +18,23 @@ public class ProdutoController {
     @Autowired
     private ProdutoService produtoService;
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/cadastrar")
     public ResponseEntity<String> cadastrarProduto(@Valid @RequestBody Produto produto){
         produtoService.cadastrarProduto(produto);
         return ResponseEntity.ok("Produto cadastrado com sucesso");
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @GetMapping
     public List<Produto> listarProdutos(){
         return produtoService.listarProdutos();
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @GetMapping("/{id}")
     public ResponseEntity<Produto> buscarProdutoPorId(@PathVariable String id) {
         Produto produto = produtoService.buscarProdutoPorId(id);
         return produto != null ? ResponseEntity.ok(produto) : ResponseEntity.notFound().build();
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PostMapping("/{id}/atualizarEstoque")
     public ResponseEntity<Void> atualizarEstoque(
             @PathVariable String id,
@@ -52,7 +48,6 @@ public class ProdutoController {
         }
     }
 
-    @CrossOrigin(origins = "*", allowedHeaders = "*")
     @PutMapping("/{id}")
     public ResponseEntity<String> atualizarProduto(@PathVariable String id, @RequestBody Produto produtoAtualizado) {
         try {

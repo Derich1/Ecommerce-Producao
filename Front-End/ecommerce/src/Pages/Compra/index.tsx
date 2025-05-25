@@ -8,7 +8,7 @@ import { setCep } from "../../Redux/enderecoSlice";
 import { setFretes } from "../../Redux/freteSlice";
 import { useBoxPacking } from "../../Hooks/useBoxPacking";
 import { setPackage } from "../../Redux/packageSlice";
-import { setCupom, setDesconto } from "../../Redux/cupomSlice";
+import { setCupom, setDesconto, setTipoCupom } from "../../Redux/cupomSlice";
 
 interface Box {
   id: number;
@@ -65,6 +65,7 @@ const Compra: React.FC = () => {
   const desconto = useSelector((state: RootState) => state.cupom.desconto)
   const [mensagem, setMensagem] = useState("")
   const [novoTotal, setNovoTotal] = useState<number | null>(null)
+  const [tipoCupomState, setTipoCupomState] = useState("")
   const totalRedux = useSelector((state: RootState) => state.venda.total)
   const [cupomAplicado, setCupomAplicado] = useState<boolean | null>(null);
 
@@ -180,27 +181,36 @@ const Compra: React.FC = () => {
   };
 
   const handleCupom = async() => {
-    const applyCouponRequest = {
-      code: formData.cupom,
-      cartTotal: totalPrice,
-    }
     
     try {
+      // No caso do axios.post, a assinatura é:
+      // axios.post(url[, data[, config]])
+      // Se você não enviar um corpo, e pular o data, o segundo argumento (config) 
+      // será interpretado como o data, o que pode causar problemas.
       const response = await axios.post(
-        '/cupom/apply', 
-        applyCouponRequest, 
+        `/cupom/${formData.cupom}/apply?cartTotal=${totalPrice / 100}`, 
+        null,
         { headers: { "Content-Type": "application/json" } }
       )
 
       setMensagem(response.data.message)
       setNovoTotal(response.data.newTotal)
+
       console.log(response.data)
 
       if (response.data.valid === true){
         dispatch(setCupom(formData.cupom))
         setCupomAplicado(true)
+        setTipoCupomState(response.data.type)
         dispatch(setDesconto(response.data.discountValue))
-        dispatch(setTotal(response.data.newTotal / 100))
+        dispatch(setTipoCupom(response.data.type))
+
+        if (response.data.type === 'PERCENT'){
+          dispatch(setTotal(response.data.newTotal / 100))
+        } else {
+          dispatch(setTotal(response.data.newTotal))
+        }
+        
       } else {
         setCupomAplicado(false)
       }
@@ -374,22 +384,22 @@ const Compra: React.FC = () => {
                   {new Intl.NumberFormat("pt-BR", {
                     style: "currency",
                     currency: "BRL",
-                  }).format(novoTotal / 100)}
+                  }).format(novoTotal)}
                 </span>
               </div>
             </div>
             ) : (
-              <div className="mt-6 pt-4 border-t border-gray-200">
-              <div className="flex justify-between items-center">
-                <span className="text-lg font-semibold text-gray-700">Total:</span>
-                <span className="text-2xl font-bold text-green-600">
-                  {new Intl.NumberFormat("pt-BR", {
-                    style: "currency",
-                    currency: "BRL",
-                  }).format(totalPrice / 100)}
-                </span>
+                <div className="mt-6 pt-4 border-t border-gray-200">
+                <div className="flex justify-between items-center">
+                  <span className="text-lg font-semibold text-gray-700">Total:</span>
+                  <span className="text-2xl font-bold text-green-600">
+                    {new Intl.NumberFormat("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    }).format(totalPrice / 100)}
+                  </span>
+                </div>
               </div>
-            </div>
             )}
             
           </div>
@@ -469,7 +479,7 @@ const Compra: React.FC = () => {
             </p>
           )}
           {/* Indicador de desconto aplicado */}
-          {cupomAplicado && (
+          {cupomAplicado && tipoCupomState === 'PERCENT' && (
             <div className="flex items-center text-green-800 font-semibold text-sm">
               <svg
                 className="w-5 h-5 mr-1"
@@ -479,6 +489,19 @@ const Compra: React.FC = () => {
                 <path d="M9.049 2.927C9.432 2.202 10.568 2.202 10.951 2.927l1.286 2.598a1 1 0 00.753.547l2.866.416c.82.119 1.147 1.127.554 1.706l-2.074 2.022a1 1 0 00-.287.885l.49 2.854c.14.816-.716 1.434-1.447 1.05L10 13.347l-2.568 1.35c-.731.384-1.587-.234-1.447-1.05l.49-2.854a1 1 0 00-.287-.885L4.114 7.178c-.593-.579-.266-1.587.554-1.706l2.866-.416a1 1 0 00.753-.547L9.049 2.927z" />
               </svg>
               Você ganhou {desconto}% de desconto!
+            </div>
+          )}
+
+          {cupomAplicado && tipoCupomState === 'FIXED' && (
+            <div className="flex items-center text-green-800 font-semibold text-sm">
+              <svg
+                className="w-5 h-5 mr-1"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path d="M9.049 2.927C9.432 2.202 10.568 2.202 10.951 2.927l1.286 2.598a1 1 0 00.753.547l2.866.416c.82.119 1.147 1.127.554 1.706l-2.074 2.022a1 1 0 00-.287.885l.49 2.854c.14.816-.716 1.434-1.447 1.05L10 13.347l-2.568 1.35c-.731.384-1.587-.234-1.447-1.05l.49-2.854a1 1 0 00-.287-.885L4.114 7.178c-.593-.579-.266-1.587.554-1.706l2.866-.416a1 1 0 00.753-.547L9.049 2.927z" />
+              </svg>
+              Você ganhou R$ {desconto.toFixed(2).replace('.', ',')} de desconto!
             </div>
           )}
         </div>

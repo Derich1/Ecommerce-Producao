@@ -1,13 +1,17 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+type TipoCupom = 'FIXED' | 'PERCENT';
+
 interface CupomState {
   desconto: number;
   cupom: string;
+  tipoCupom?: TipoCupom;
 }
 
 const initialState: CupomState = {
   cupom: "",
-  desconto: 0
+  desconto: 0,
+  tipoCupom: undefined
 };
 
 const cupomSlice = createSlice({
@@ -21,8 +25,11 @@ const cupomSlice = createSlice({
     setCupom: (state, action) => {
       state.cupom = action.payload;
     },
+    setTipoCupom: (state, action) => {
+      state.tipoCupom = action.payload;
+    },
   },
 });
 
-export const { setDesconto, setCupom } = cupomSlice.actions;
+export const { setDesconto, setCupom, setTipoCupom } = cupomSlice.actions;
 export default cupomSlice.reducer;
