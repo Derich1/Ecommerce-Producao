@@ -13,6 +13,7 @@ import { loadMercadoPago } from "@mercadopago/sdk-js";
 import { clearCart } from "../../Redux/cartSlice";
 import { useNavigate } from "react-router-dom";
 import InputMask from "react-input-mask";
+import ProductCarousel from "../../Components/ProductCarousel";
 
 declare global {
   interface Window {
@@ -515,7 +516,9 @@ const Pagamento: React.FC = () => {
               produtos.map((p) => (
                 <div key={p.id} className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 bg-gray-50 rounded-lg">
                   <div className="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20">
-                    <img src={p.imagemUrl} alt={p.nome} className="w-full h-full object-contain rounded-lg" />
+                    <div className="w-full h-full object-contain rounded-lg">
+                      <ProductCarousel images={p.imagemUrl}/>
+                    </div>
                   </div>
                   <div className="flex-1">
                     <h3 className="font-medium text-gray-800">{p.nome}</h3>

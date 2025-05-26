@@ -45,7 +45,6 @@ public class ProdutoService {
         Produto produtoExistente = produtoRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Produto não encontrado"));
 
-        System.out.println("Dados: "+ produtoAtualizado.getPromotionStart() + produtoAtualizado.getPromotionEnd() + produtoAtualizado.getPromotionalPrice());
         produtoExistente.setPrecoEmCentavos(produtoAtualizado.getPrecoEmCentavos());
         produtoExistente.setEstoque(produtoAtualizado.getEstoque());
         produtoExistente.setPromotionStart(produtoAtualizado.getPromotionStart());

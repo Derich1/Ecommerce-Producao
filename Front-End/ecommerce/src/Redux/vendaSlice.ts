@@ -5,7 +5,7 @@ interface ProdutoComprado {
   nome: string;
   precoEmCentavos: number;
   quantidade: number;
-  imagemUrl: string;
+  imagemUrl: string[];
   width: number;
   height: number;
   length: number;

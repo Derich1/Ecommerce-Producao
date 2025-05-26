@@ -1,9 +1,9 @@
 import { createRoot } from 'react-dom/client'
-import AppRoutes from './routes/routes.tsx'
-import { store, persistor } from './Redux/store.ts'
+import AppRoutes from './routes/routes'
+import { store, persistor } from './Redux/store'
 import { Provider } from "react-redux"
 import "./index.css"
-import { AuthProvider } from './AuthContext.tsx'
+import { AuthProvider } from './AuthContext'
 import { PersistGate } from 'redux-persist/integration/react'
 import { BrowserRouter } from 'react-router-dom'
 

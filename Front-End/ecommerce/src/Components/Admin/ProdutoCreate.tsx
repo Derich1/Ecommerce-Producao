@@ -5,7 +5,9 @@ import {
   NumberInput,
   BooleanInput,
   required,
-  minValue
+  minValue,
+  ArrayInput,
+  SimpleFormIterator
 } from "react-admin";
 
 export const ProdutoCreate = () => (
@@ -13,7 +15,13 @@ export const ProdutoCreate = () => (
     <SimpleForm>
       {/* Campos de Texto */}
       <TextInput source="nome" validate={required()} fullWidth />
-      <TextInput source="imagemUrl" validate={required()} fullWidth />
+
+      <ArrayInput source="imagemUrl" label="Imagens do Produto" validate={required()}>
+        <SimpleFormIterator>
+          <TextInput source="" label="URL da Imagem" />
+        </SimpleFormIterator>
+      </ArrayInput>
+
       <TextInput source="marca" validate={required()} fullWidth />
       <TextInput source="descricao" validate={required()} multiline fullWidth />
       <TextInput source="categoria" validate={required()} fullWidth />

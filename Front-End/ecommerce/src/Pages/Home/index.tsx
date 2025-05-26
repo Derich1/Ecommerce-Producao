@@ -6,12 +6,13 @@ import { applyFilters, setProducts, updateSelectedCategory } from "../../Redux/p
 import { RootState } from "../../Redux/store";
 import { IoFilter } from "react-icons/io5";
 import calcularPrecos from "../../Hooks/calcularPreco";
+import ProductCarousel from "../../Components/ProductCarousel";
 
 type Product = {
     id: string;
     nome: string;
     precoEmCentavos: number;
-    imagemUrl: string;
+    imagemUrl: string[];
     marca: string;
     categoria: string;
     width: number;
@@ -139,12 +140,8 @@ export default function Home() {
                                     className="w-full pb-2 border border-gray-200 rounded-lg overflow-hidden bg-white hover:shadow-lg transition-all duration-300 relative"
                                 >
                                     <Link to={`/produto/${product.id}`} className="block relative">
-                                        <div className="relative">
-                                            <img 
-                                                src={product.imagemUrl} 
-                                                alt={product.nome} 
-                                                className="w-full h-48 object-contain mb-4"
-                                            />
+                                        <div className="relative h-60 p-3 w-full">
+                                            <ProductCarousel images={product.imagemUrl} />
                                             {/* Badge de desconto */}
                                             {discountPercentage && (
                                                 <div className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded">
@@ -153,7 +150,7 @@ export default function Home() {
                                             )}
                                         </div>
 
-                                        <h3 className="text-lg font-semibold text-center mb-2 line-clamp-2">{product.nome}</h3>
+                                        <h3 className="text-lg font-semibold text-center mb-2 line-clamp-3 p-1">{product.nome}</h3>
 
                                         {product.estoque > 0 ? (
                                             <div className="text-center">

@@ -9,6 +9,7 @@ import { setFretes } from "../../Redux/freteSlice";
 import { useBoxPacking } from "../../Hooks/useBoxPacking";
 import { setPackage } from "../../Redux/packageSlice";
 import { setCupom, setDesconto, setTipoCupom } from "../../Redux/cupomSlice";
+import ProductCarousel from "../../Components/ProductCarousel";
 
 interface Box {
   id: number;
@@ -354,11 +355,9 @@ const Compra: React.FC = () => {
                 key={item.id} 
                 className="flex flex-col sm:flex-row items-start gap-4 p-4 bg-gray-50 rounded-lg border border-gray-100"
               >
-                <img 
-                  src={item.imagemUrl} 
-                  alt={item.nome} 
-                  className="w-full sm:w-24 h-24 object-cover rounded-lg shadow-sm" 
-                />
+                <div className="w-full sm:w-24 h-24 object-cover rounded-lg shadow-sm">
+                  <ProductCarousel images={item.imagemUrl}/>
+                </div>
                 <div className="flex-1 w-full">
                   <p className="font-medium text-gray-800 mb-1">{item.nome}</p>
                   <div className="flex flex-wrap gap-4 justify-between">

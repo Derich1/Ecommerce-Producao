@@ -7,7 +7,7 @@ type Product = {
     id: string;
     nome: string;
     precoEmCentavos: number;
-    imagemUrl: string;
+    imagemUrl: string[];
     marca: string;
     categoria: string;
     width: number;
@@ -24,7 +24,7 @@ type Product = {
     nome: string;
     precoEmCentavos: number;
     quantidade: number;
-    imagemUrl: string;
+    imagemUrl: string[];
     width: number;
     height: number;
     length: number;

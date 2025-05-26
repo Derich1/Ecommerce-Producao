@@ -2,12 +2,15 @@ package br.com.derich.Produto.entity;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.sql.Date;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Document(collection = "produto")
 public class Produto {
@@ -19,8 +22,8 @@ public class Produto {
     @NotBlank(message = "Este é um campo obrigatório")
     private String nome;
 
-    @NotBlank(message = "Este é um campo obrigatório")
-    private String imagemUrl;
+    @NotEmpty(message = "Este é um campo obrigatório")
+    private List<String> imagemUrl = new ArrayList<>();
 
     @NotNull(message = "Este é um campo obrigatório")
     private Integer precoEmCentavos;
@@ -74,11 +77,11 @@ public class Produto {
         this.nome = nome;
     }
 
-    public String getImagemUrl() {
+    public List<String> getImagemUrl() {
         return imagemUrl;
     }
 
-    public void setImagemUrl(String imagemUrl) {
+    public void setImagemUrl(List<String> imagemUrl) {
         this.imagemUrl = imagemUrl;
     }
 

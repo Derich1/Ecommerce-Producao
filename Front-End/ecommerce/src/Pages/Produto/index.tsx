@@ -10,12 +10,13 @@ import { RootState } from "../../Redux/store";
 import { canAddToCart } from "../../Hooks/addToCart";
 import { useHandleBuyNow } from "../../Hooks/buyNow";
 import { toast } from "react-toastify";
+import ProductCarousel from "../../Components/ProductCarousel";
 
 type Product = {
   id: string;
   nome: string;
   precoEmCentavos: number;
-  imagemUrl: string;
+  imagemUrl: string[];
   marca: string;
   categoria: string;
   width: number;
@@ -163,11 +164,7 @@ export default function Produto() {
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
           {/* Imagem do produto */}
           <div className="w-full lg:w-1/2 lg:sticky lg:top-6 h-fit">
-            <img
-              src={product.imagemUrl}
-              alt={product.nome}
-              className="w-full h-auto max-h-[500px] object-contain rounded-xl shadow-lg bg-white p-4"
-            />
+            <ProductCarousel images={product.imagemUrl} />
           </div>
 
           {/* Informações do produto */}

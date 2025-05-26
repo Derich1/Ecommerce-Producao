@@ -38,6 +38,7 @@ const dataProvider: DataProvider = {
       body: JSON.stringify(params.data),
     });
     const textResponse = await response.text();
+    console.log(textResponse)
     return { data: { message: textResponse } } as unknown as CreateResult<ResultRecordType>;
   },
 

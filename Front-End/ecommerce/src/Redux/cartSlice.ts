@@ -5,7 +5,7 @@ type CartItem = {
   nome: string;
   precoEmCentavos: number;
   quantidade: number;
-  imagemUrl: string;
+  imagemUrl: string[];
   weight: number;
   estoque: number;
   width: number;

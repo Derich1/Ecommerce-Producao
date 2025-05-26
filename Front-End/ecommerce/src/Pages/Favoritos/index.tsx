@@ -8,12 +8,13 @@ import { useAuth } from "../../Hooks/useAuth";
 import { useHandleBuyNow } from "../../Hooks/buyNow";
 import { jwtDecode } from "jwt-decode";
 import { Link, useNavigate } from "react-router-dom";
+import ProductCarousel from "../../Components/ProductCarousel";
 
 type Product = {
   id: string;
   nome: string;
   precoEmCentavos: number;
-  imagemUrl: string;
+  imagemUrl: string[];
   marca: string;
   categoria: string;
   width: number;
@@ -193,11 +194,7 @@ const Favoritos = () => {
             <div className="flex flex-col md:flex-row md:items-center gap-4 w-full">
               {/* Seção de informações do produto */}
               <div className="flex flex-1 min-w-0">
-                <img
-                  src={product.imagemUrl}
-                  alt={product.nome}
-                  className="w-16 h-16 md:w-20 md:h-20 object-cover rounded-lg flex-shrink-0"
-                />
+                <ProductCarousel images={product.imagemUrl} />
                 <div className="ml-3 md:ml-4 min-w-0 flex flex-col">
                   <h3 className="text-base md:text-lg font-semibold text-gray-800 truncate">
                     {product.nome}
@@ -250,11 +247,7 @@ const Favoritos = () => {
             <div className="flex flex-col md:flex-row md:items-center gap-4 w-full">
               {/* Seção de informações do produto */}
               <div className="flex flex-1 min-w-0">
-                <img
-                  src={product.imagemUrl}
-                  alt={product.nome}
-                  className="w-16 h-16 md:w-20 md:h-20 object-cover rounded-lg flex-shrink-0"
-                />
+                <ProductCarousel images={product.imagemUrl} />
                 <div className="ml-3 md:ml-4 min-w-0 flex flex-col">
                   <h3 className="text-base md:text-lg font-semibold text-gray-800 truncate">
                     {product.nome}

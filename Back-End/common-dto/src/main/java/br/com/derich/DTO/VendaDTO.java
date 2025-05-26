@@ -106,7 +106,7 @@ public class VendaDTO implements Serializable {
         private int quantidade;
         private String nome;
         private double precoUnitario;
-        private String imagemUrl;
+        private List<String> imagemUrl;
         private double weight;
 
 
@@ -142,11 +142,11 @@ public class VendaDTO implements Serializable {
             this.precoUnitario = precoUnitario;
         }
 
-        public String getImagemUrl() {
+        public List<String> getImagemUrl() {
             return imagemUrl;
         }
 
-        public void setImagemUrl(String imagemUrl) {
+        public void setImagemUrl(List<String> imagemUrl) {
             this.imagemUrl = imagemUrl;
         }
 

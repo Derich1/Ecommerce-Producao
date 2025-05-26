@@ -1,0 +1,117 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useState, useEffect } from "react";
+import axios from "axios";
+import { useDispatch, useSelector } from "react-redux";
+import { addItemToCart } from "../../Redux/cartSlice";
+import { canAddToCart } from "../../Hooks/addToCart";
+import { useAuth } from "../../Hooks/useAuth";
+import { useHandleBuyNow } from "../../Hooks/buyNow";
+import { jwtDecode } from "jwt-decode";
+import { Link, useNavigate } from "react-router-dom";
+import ProductCarousel from "../../Components/ProductCarousel";
+const Favoritos = () => {
+    const [favoritos, setFavoritos] = useState(() => {
+        const storedFavoritos = localStorage.getItem("favoritos");
+        return storedFavoritos ? JSON.parse(storedFavoritos) : [];
+    });
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const dispatch = useDispatch();
+    const cartItems = useSelector((state) => state.cart.items);
+    const handleBuyNow = useHandleBuyNow();
+    const navigate = useNavigate();
+    const { token } = useAuth();
+    let email = "";
+    if (token) {
+        const decoded = jwtDecode(token);
+        email = decoded.sub;
+    }
+    useEffect(() => {
+        if (!token) {
+            alert("Você precisa estar logado para acessar os favoritos!");
+            navigate("/login");
+        }
+    }, []);
+    const fetchFavoritos = async () => {
+        if (!token) {
+            setLoading(false);
+            return;
+        }
+        try {
+            const response = await axios.get(`/cliente/favoritos`, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+            const produtos = response.data.map((product) => ({
+                ...product,
+                isFavorited: true,
+            }));
+            setFavoritos(produtos);
+            localStorage.setItem("favoritos", JSON.stringify(produtos));
+            setLoading(false);
+        }
+        catch (err) {
+            setError("Erro ao buscar favoritos");
+            setLoading(false);
+        }
+    };
+    useEffect(() => {
+        fetchFavoritos();
+    }, [token]);
+    const handleToggleFavorite = async (product) => {
+        if (!token)
+            return;
+        try {
+            if (product.isFavorited) {
+                await axios.delete(`/cliente/favoritos`, {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                    data: { email, produtoId: product.id },
+                });
+                // Remover o produto da lista de favoritos
+                const updatedFavoritos = favoritos.filter((p) => p.id !== product.id);
+                setFavoritos(updatedFavoritos);
+                localStorage.setItem("favoritos", JSON.stringify(updatedFavoritos)); // Atualiza no localStorage
+            }
+            else {
+                await axios.post(`/cliente/${email}/favorito/${product.id}`, {}, {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                });
+                // Adiciona o produto aos favoritos
+                const updatedFavoritos = [...favoritos, { ...product, isFavorited: true }];
+                setFavoritos(updatedFavoritos);
+                localStorage.setItem("favoritos", JSON.stringify(updatedFavoritos)); // Atualiza no localStorage
+            }
+        }
+        catch (err) {
+            console.error("Erro ao alterar favorito:", err);
+        }
+    };
+    const handleAddToCart = (product) => {
+        const currentQuantity = cartItems.find(p => p.id === product.id)?.quantidade || 0;
+        if (canAddToCart(product, currentQuantity)) {
+            dispatch(addItemToCart({
+                id: product.id,
+                nome: product.nome,
+                precoEmCentavos: product.precoEmCentavos,
+                quantidade: 1,
+                imagemUrl: product.imagemUrl,
+                weight: product.weight,
+                estoque: product.estoque,
+                width: product.width,
+                height: product.height,
+                length: product.length,
+                descricao: product.descricao
+            }));
+        }
+        else {
+            alert("Estoque insuficiente para adicionar este item.");
+        }
+    };
+    return (_jsxs("div", { className: "min-h-screen p-4 md:p-8", children: [_jsx("h2", { className: "text-center text-3xl font-bold text-gray-800 mb-8 mt-4", children: "Meus Favoritos" }), loading && (_jsxs("div", { className: "text-center py-12", children: [_jsx("div", { className: "animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto" }), _jsx("p", { className: "mt-4 text-gray-600", children: "Carregando seus favoritos..." })] })), error && (_jsx("div", { className: "bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg max-w-2xl mx-auto text-center", children: error })), !loading && !error && favoritos.length === 0 && (_jsxs("div", { className: "text-center max-w-2xl mx-auto py-12", children: [_jsx("div", { className: "inline-block mb-4", children: _jsx("svg", { className: "w-16 h-16 text-gray-400", fill: "none", stroke: "currentColor", viewBox: "0 0 24 24", children: _jsx("path", { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "2", d: "M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" }) }) }), _jsx("p", { className: "text-xl text-gray-600", children: "Nenhum produto favorito encontrado" }), _jsx("p", { className: "text-gray-500 mt-2", children: "Comece adicionando produtos aos seus favoritos!" })] })), !loading && !error && favoritos.length > 0 && (_jsx("ul", { className: "max-w-4xl mx-auto space-y-4", children: favoritos.map((product) => (product.estoque > 0 ? (_jsx("li", { className: "flex flex-col p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-300 border border-gray-100", children: _jsxs("div", { className: "flex flex-col md:flex-row md:items-center gap-4 w-full", children: [_jsxs("div", { className: "flex flex-1 min-w-0", children: [_jsx(ProductCarousel, { images: product.imagemUrl }), _jsxs("div", { className: "ml-3 md:ml-4 min-w-0 flex flex-col", children: [_jsx("h3", { className: "text-base md:text-lg font-semibold text-gray-800 truncate", children: product.nome }), _jsxs("p", { className: "text-lg md:text-xl font-bold text-green-600 mt-1", children: ["R$ ", (product.precoEmCentavos / 100).toFixed(2).replace('.', ',')] })] })] }), _jsxs("div", { className: "flex flex-col md:flex-row gap-2 flex-wrap md:flex-nowrap", children: [_jsxs("button", { onClick: () => handleToggleFavorite(product), className: "px-4 py-2 cursor-pointer text-sm font-medium text-white bg-red-500 rounded-lg hover:bg-red-600 transition-colors flex items-center justify-center md:min-w-[120px]", children: [_jsx("svg", { className: "w-4 h-4 mr-2", fill: "currentColor", viewBox: "0 0 20 20", children: _jsx("path", { fillRule: "evenodd", d: "M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z", clipRule: "evenodd" }) }), "Remover"] }), _jsxs("button", { onClick: () => handleAddToCart(product), className: "px-4 py-2 cursor-pointer text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 transition-colors flex items-center justify-center md:min-w-[120px]", children: [_jsx("svg", { className: "w-4 h-4 mr-2", fill: "none", stroke: "currentColor", viewBox: "0 0 24 24", children: _jsx("path", { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "2", d: "M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" }) }), "Carrinho"] }), _jsxs("button", { onClick: () => handleBuyNow(product), className: "px-4 py-2 cursor-pointer text-sm font-medium text-white bg-green-500 rounded-lg hover:bg-green-600 transition-colors flex items-center justify-center md:min-w-[120px]", children: [_jsx("svg", { className: "w-4 h-4 mr-2", fill: "none", stroke: "currentColor", viewBox: "0 0 24 24", children: _jsx("path", { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "2", d: "M3 10h18M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z" }) }), "Comprar"] })] })] }) }, product.id)) : (_jsx("li", { className: "flex flex-col p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-300 border border-gray-100", children: _jsxs("div", { className: "flex flex-col md:flex-row md:items-center gap-4 w-full", children: [_jsxs("div", { className: "flex flex-1 min-w-0", children: [_jsx(ProductCarousel, { images: product.imagemUrl }), _jsxs("div", { className: "ml-3 md:ml-4 min-w-0 flex flex-col", children: [_jsx("h3", { className: "text-base md:text-lg font-semibold text-gray-800 truncate", children: product.nome }), _jsx("p", { className: "text-lg md:text-xl font-bold text-gray-800 mt-1", children: "Esgotado" })] })] }), _jsxs("div", { className: "flex flex-col md:flex-row gap-2 flex-wrap md:flex-nowrap", children: [_jsxs("button", { onClick: () => handleToggleFavorite(product), className: "px-4 py-2 cursor-pointer text-sm font-medium text-white bg-red-500 rounded-lg hover:bg-red-600 transition-colors flex items-center justify-center md:min-w-[120px]", children: [_jsx("svg", { className: "w-4 h-4 mr-2", fill: "currentColor", viewBox: "0 0 20 20", children: _jsx("path", { fillRule: "evenodd", d: "M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z", clipRule: "evenodd" }) }), "Remover"] }), _jsx(Link, { to: `/produto/${product.id}`, className: "px-4 py-2 cursor-pointer text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 transition-colors flex items-center justify-center md:min-w-[120px]", children: "Visualizar produto" })] })] }) }, product.id)))) }))] }));
+};
+export default Favoritos;

@@ -1,0 +1,10 @@
+import { jsx as _jsx } from "react/jsx-runtime";
+import { createRoot } from 'react-dom/client';
+import AppRoutes from './routes/routes';
+import { store, persistor } from './Redux/store';
+import { Provider } from "react-redux";
+import "./index.css";
+import { AuthProvider } from './AuthContext';
+import { PersistGate } from 'redux-persist/integration/react';
+import { BrowserRouter } from 'react-router-dom';
+createRoot(document.getElementById('root')).render(_jsx(Provider, { store: store, children: _jsx(AuthProvider, { children: _jsx(PersistGate, { loading: _jsx("div", { children: "Carregando..." }), persistor: persistor, children: _jsx(BrowserRouter, { children: _jsx(AppRoutes, {}) }) }) }) }));

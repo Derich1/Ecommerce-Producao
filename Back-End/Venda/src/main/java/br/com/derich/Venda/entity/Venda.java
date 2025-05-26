@@ -32,7 +32,7 @@ public class Venda {
         private String nome;
         private int quantidade;
         private double precoUnitario;
-        private String imagemUrl;
+        private List<String> imagemUrl;
         private double weight;
 
         public String getProdutoId() {
@@ -67,11 +67,11 @@ public class Venda {
             this.precoUnitario = precoUnitario;
         }
 
-        public String getImagemUrl() {
+        public List<String> getImagemUrl() {
             return imagemUrl;
         }
 
-        public void setImagemUrl(String imagemUrl) {
+        public void setImagemUrl(List<String> imagemUrl) {
             this.imagemUrl = imagemUrl;
         }
 

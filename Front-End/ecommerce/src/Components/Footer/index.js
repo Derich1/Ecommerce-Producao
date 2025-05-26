@@ -1,0 +1,4 @@
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+export default function Footer() {
+    return (_jsx(_Fragment, { children: _jsx("footer", { className: "bg-rose-200 max-h-[400px] text-white py-4", children: _jsx("div", { className: "max-w-screen-xl mx-auto px-4", children: _jsxs("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-4 items-center", children: [_jsx("div", { children: _jsx("a", { href: "https://www.linkedin.com/in/derich-rosario/", className: "text-sm font-semibold mb-1 text-center", children: "Desenvolvido por Derich Ros\u00E1rio" }) }), _jsxs("div", { className: "md:col-span-1", children: [_jsx("h3", { className: "text-sm font-semibold mb-1 text-center", children: "Contato" }), _jsx("p", { className: "text-center text-sm", children: "Email: sandra.rosario@voceperfumada.com.br" }), _jsx("p", { className: "text-center text-sm", children: "Telefone: (11) 99637-2103" })] })] }) }) }) }));
+}
