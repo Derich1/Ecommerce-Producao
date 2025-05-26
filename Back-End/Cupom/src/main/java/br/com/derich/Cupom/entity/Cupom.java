@@ -3,6 +3,7 @@ package br.com.derich.Cupom.entity;
 import java.math.BigDecimal;
 
 import br.com.derich.Cupom.DiscountType;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -24,6 +25,11 @@ public class Cupom {
     }
 
     // getters e setters
+    @JsonProperty("id")
+    public String getId() {
+        return code;
+    }
+
     public String getCode() { return code; }
     public void setCode(String code) { this.code = code; }
 
