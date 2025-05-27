@@ -36,7 +36,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/cliente/login", "/cliente/cadastrar", "/cliente/perfil", "/cliente/favoritos", "/admin/login").permitAll() // Permite login sem autenticação
+                        .requestMatchers("/cliente/login", "/cliente/cadastrar", "/cliente/perfil", "/cliente/favoritos", "/cliente/loginAdmin").permitAll() // Permite login sem autenticação
                         .anyRequest().authenticated() // Todas as outras rotas precisam de autenticação
                 )
 		.formLogin(AbstractHttpConfigurer::disable)

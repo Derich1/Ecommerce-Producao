@@ -2,7 +2,7 @@
 import { jwtDecode } from 'jwt-decode';
 export const authProvider = {
     login: async ({ email, senha }) => {
-        const response = await fetch(`/cliente/login`, {
+        const response = await fetch(`/cliente/loginAdmin`, {
             method: 'POST',
             body: JSON.stringify({ email, senha }),
             headers: { 'Content-Type': 'application/json' },

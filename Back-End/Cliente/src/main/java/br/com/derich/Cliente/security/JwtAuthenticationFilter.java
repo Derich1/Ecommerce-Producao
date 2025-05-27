@@ -61,6 +61,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 path.startsWith("/cliente/cadastrar") ||
                 path.startsWith("/cliente/perfil") ||
                 path.startsWith("/cliente/favoritos") ||
+                path.startsWith("/cliente/loginAdmin")||
                 path.startsWith("/admin/login");
     }
 

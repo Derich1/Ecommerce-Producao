@@ -28,3 +28,6 @@ eureka:
 
 secret:
   key: ${SECRET_KEY}
+logging:
+  level:
+    br.com.derich: INFO

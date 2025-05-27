@@ -3,6 +3,8 @@ package br.com.derich.Cliente.service;
 import br.com.derich.Cliente.dto.*;
 import br.com.derich.Cliente.entity.Cliente;
 import br.com.derich.Cliente.repository.IClienteRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -33,6 +36,8 @@ public class ClienteService {
     @Autowired
     private RestTemplate restTemplate;
 
+    private static final Logger logger = LoggerFactory.getLogger(ClienteService.class);
+
     // Usando Spring Cloud ou LoadBalancer não precisa especificar a porta
     private final String produtoServiceUrl = "http://produto:8082/produto/";
 
@@ -40,10 +45,6 @@ public class ClienteService {
 
         Cliente cliente = clienteRepository.findByEmail(loginRequest.email())
                 .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
-
-        if (cliente == null) {
-            throw new RuntimeException("Cliente não encontrado.");
-        }
 
         if (!passwordEncoder.matches(loginRequest.senha(), cliente.getPassword())) {
             throw new RuntimeException("Senha incorreta.");
@@ -55,6 +56,33 @@ public class ClienteService {
                 cliente.getName(),
                 cliente.getEmail(),
                 token,                          // Token na posição correta
+                cliente.getNumeroDocumento(),
+                cliente.getTelefone(),
+                cliente.getDatanascimento());
+    }
+
+    public LoginResponseDTO loginAdmin(LoginRequestDTO loginRequest) {
+
+        Cliente cliente = clienteRepository.findByEmail(loginRequest.email())
+                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+
+        if (!passwordEncoder.matches(loginRequest.senha(), cliente.getPassword())) {
+            throw new RuntimeException("Senha incorreta.");
+        }
+
+        logger.info("Tentando loginAdmin para {} com roles: {}",
+                cliente.getEmail(), cliente.getRoles());
+
+        if (!cliente.getRoles().contains("ADMIN")) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso negado");
+        }
+
+        String token = jwtService.generateToken(cliente);
+
+        return new LoginResponseDTO(cliente.getId(),
+                cliente.getName(),
+                cliente.getEmail(),
+                token,
                 cliente.getNumeroDocumento(),
                 cliente.getTelefone(),
                 cliente.getDatanascimento());
