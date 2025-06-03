@@ -43,7 +43,7 @@ const dataProvider: DataProvider = {
   },
 
   delete: async (resource, params) => {
-    const response = await fetch(`/${resource}/${params.id}`, {
+    const response = await fetch(`/${resource}/deletar/${params.id}`, {
       method: 'DELETE',
     });
     const data = await response.json();

@@ -1,4 +1,4 @@
-import { Edit, SimpleForm, TextInput, NumberInput, FormDataConsumer, FunctionField, DateInput } from "react-admin";
+import { Edit, SimpleForm, TextInput, NumberInput, FormDataConsumer, FunctionField, DateInput, ArrayInput, SimpleFormIterator } from "react-admin";
 
 export const ProdutoEdit = () => {
     return (
@@ -6,6 +6,11 @@ export const ProdutoEdit = () => {
             <SimpleForm>
             <TextInput source="id" disabled />
             <TextInput source="nome" />
+            <ArrayInput source="imagemUrl" label="Imagens do Produto">
+                <SimpleFormIterator>
+                    <TextInput source="" label="URL da Imagem" />
+                </SimpleFormIterator>
+            </ArrayInput>
             <NumberInput source="precoEmCentavos" />
             <DateInput source="promotionStart" label="Início Promoção" />
             <DateInput source="promotionEnd"   label="Fim Promoção" />

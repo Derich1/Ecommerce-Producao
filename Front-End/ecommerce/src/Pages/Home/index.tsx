@@ -7,6 +7,10 @@ import { RootState } from "../../Redux/store";
 import { IoFilter } from "react-icons/io5";
 import calcularPrecos from "../../Hooks/calcularPreco";
 import ProductCarousel from "../../Components/ProductCarousel";
+import PromotionCarousel from "../../Components/PromotionCarousel";
+import img1 from '../../Assets/36324708-ai-gerado-cenario-do-uma-tigre-caminhando-dentro-a-floresta-foto.jpg';
+import img2 from '../../Assets/IMAGE1.webp';
+import img3 from '../../Assets/MainBefore.jpg'
 
 type Product = {
     id: string;
@@ -32,6 +36,7 @@ export default function Home() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const categorias = ["Todos", "Perfume", "Colônia", "Refil", "Sabonete", "Body Splash", "Sabonete Líquido", "Refil", "Creme", "Hidratante"]
     const selectedCategory = useSelector((state: RootState) => state.products.selectedCategory);
+    const images = [img1, img2, img3]
 
     useEffect(() => {
         dispatch(applyFilters()); // Garante que os filtros são aplicados ao carregar
@@ -65,7 +70,12 @@ export default function Home() {
     
 
     return(
-        <main className="flex relative">
+        <main className="relative">
+            <div className="w-full mt-5 h-[300px] sm:h-[350px] md:h-[400px] lg:h-[450px]">
+                <PromotionCarousel images={images} />
+            </div>
+
+        <div className="flex relative">
         <div className="sticky top-5 mt-2 left-2 h-0 z-40">
                 <button
                     onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -107,6 +117,7 @@ export default function Home() {
                 ))}
             </ul>
         </div>
+
         <div className="flex-1 p-4 md:ml-0 md:p-6">
             <div className="max-w-screen-2xl mx-auto">
                 {products.length === 0 ? (
@@ -194,6 +205,7 @@ export default function Home() {
                     </div>
                 )}
             </div>
+        </div>
         </div>
     </main>
 
