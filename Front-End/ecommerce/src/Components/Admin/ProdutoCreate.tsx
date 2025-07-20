@@ -38,6 +38,8 @@ export const ProdutoCreate = () => (
         validate={[required(), minValue(0)]} 
       />
 
+      <TextInput source="linha" validate={required()} fullWidth />
+
       <NumberInput 
         source="ean" 
         label="EAN"
