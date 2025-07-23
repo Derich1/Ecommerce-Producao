@@ -156,4 +156,39 @@ public class ClienteController {
         return ResponseEntity.created(URI.create("/clientes/" + admin.getId())).body(admin);
     }
 
+
+    @PostMapping("/esqueceuSenha")
+    public ResponseEntity<String> esqueceuSenha(@RequestBody EmailDTO email){
+        try {
+            clienteService.esqueceuSenha(email);
+            return ResponseEntity.ok("Código enviado com sucesso. Verifique seu e-mail.");
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ex.getMessage());
+        } catch (Exception ex) {
+            logger.error("Erro ao enviar código de recuperação", ex);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Erro ao processar a requisição" + ex.getMessage());
+        }
+    }
+
+    @PostMapping("/validarCodigo")
+    public ResponseEntity<?> validarCodigoEsqueceuSenha(@RequestBody ValidarCodigoRequestDTO validarCodigoRequestDTO){
+        try {
+            clienteService.validarCodigoEsqueceuSenha(validarCodigoRequestDTO);
+            return ResponseEntity.ok("Código correto, pode alterar sua senha");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetarSenha(@RequestBody ResetarSenhaRequestDTO request) {
+        try {
+            clienteService.resetarSenha(request);
+            return ResponseEntity.ok("Senha alterada com sucesso!");
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(exception.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Ocorreu um erro ao tentar resetar sua senha" + e.getMessage());
+        }
+    }
 }

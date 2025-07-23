@@ -1,7 +1,6 @@
-import { jsx as _jsx } from "react/jsx-runtime";
-import { Swiper, SwiperSlide } from 'swiper/react';
-import 'swiper/css';
-import 'swiper/css/pagination';
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useState } from "react";
 export default function ProductCarousel({ images }) {
-    return (_jsx(Swiper, { pagination: { clickable: true }, loop: true, className: "w-full h-full", children: images.map((url, idx) => (_jsx(SwiperSlide, { className: "w-full h-full", children: _jsx("img", { src: url, alt: `Foto ${idx + 1}`, className: "w-full h-full object-contain" }) }, idx))) }));
+    const [hovered, setHovered] = useState(false);
+    return (_jsxs("div", { className: "relative w-full h-full transition-all duration-500 ease-in-out", onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false), children: [_jsx("img", { src: images[0], alt: "Imagem 1", className: `absolute inset-0 w-full h-full object-contain transition-opacity duration-500 ${hovered ? "opacity-0" : "opacity-100"}` }), images[1] && (_jsx("img", { src: images[1], alt: "Imagem 2", className: `absolute inset-0 w-full h-full object-contain transition-opacity duration-500 ${hovered ? "opacity-100" : "opacity-0"}` }))] }));
 }

@@ -39,18 +39,6 @@ export default function Home() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const categorias = [
-    "Todos",
-    "Perfume",
-    "Colônia",
-    "Refil",
-    "Sabonete",
-    "Body Splash",
-    "Sabonete Líquido",
-    "Refil",
-    "Creme",
-    "Hidratante",
-  ];
   const selectedCategory = useSelector(
     (state: RootState) => state.products.selectedCategory
   );

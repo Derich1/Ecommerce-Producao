@@ -16,18 +16,6 @@ export default function Home() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const categorias = [
-        "Todos",
-        "Perfume",
-        "Colônia",
-        "Refil",
-        "Sabonete",
-        "Body Splash",
-        "Sabonete Líquido",
-        "Refil",
-        "Creme",
-        "Hidratante",
-    ];
     const selectedCategory = useSelector((state) => state.products.selectedCategory);
     const images = [img1, img2, img3];
     useEffect(() => {
