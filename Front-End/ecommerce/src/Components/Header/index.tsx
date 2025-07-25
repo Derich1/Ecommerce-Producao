@@ -2,18 +2,14 @@ import { FaSearch } from "react-icons/fa";
 import { CgProfile } from "react-icons/cg";
 import { MdOutlineFavoriteBorder, MdOutlineShoppingBag } from "react-icons/md";
 import Brand from "../../Assets/logo-tia.jpeg";
-import { Link } from "react-router-dom";
+import { Link, useMatch, useParams } from "react-router-dom";
 import CartModal from "../CartModal";
 import { RootState } from "../../Redux/store";
 import { useDispatch, useSelector } from "react-redux";
 import { useState } from "react";
 import { updateCartItemAction } from "../../Redux/cartSlice";
 import { useAuth } from "../../Hooks/useAuth";
-import {
-  applyFilters,
-  updateSearchQuery,
-  updateSelectedBrand,
-} from "../../Redux/productSlice";
+import { applyFilters, updateSearchQuery } from "../../Redux/productSlice";
 import Dropdown from "../Dropdown";
 
 type HeaderProps = {
@@ -28,13 +24,12 @@ const Header: React.FC<HeaderProps> = () => {
   const searchQuery = useSelector(
     (state: RootState) => state.products.searchQuery
   );
-  const marcas = ["Todos", "Natura", "Eudora"];
-  const selectedBrand = useSelector(
-    (state: RootState) => state.products.selectedBrand
-  );
   const produtos = useSelector(
     (state: RootState) => state.products.allProducts
   );
+  const matchProduto = useMatch("/produto/:id");
+  const matchDescritivo = useMatch("/descricaoProduto/:id");
+  const { id } = useParams();
 
   const updateCartItem = (id: string, newQuantity: number) => {
     dispatch(updateCartItemAction({ id, newQuantity }));
@@ -89,7 +84,23 @@ const Header: React.FC<HeaderProps> = () => {
       </div>
 
       <nav className="bg-rose-200 mt-4">
-        <Dropdown produtos={produtos} />
+        {matchProduto && (
+          <div className="flex justify-center w-full gap-4 flex-wrap p-4">
+            <Link to={`/descricaoProduto/${id}`} className="text-white">
+              Descrição do produto
+            </Link>
+          </div>
+        )}
+
+        {matchDescritivo && (
+          <div className="flex justify-center w-full gap-4 flex-wrap p-4">
+            <Link to={`/produto/${id}`} className="text-white">
+              Voltar para página do produto
+            </Link>
+          </div>
+        )}
+
+        {!matchProduto && !matchDescritivo && <Dropdown produtos={produtos} />}
       </nav>
 
       <CartModal

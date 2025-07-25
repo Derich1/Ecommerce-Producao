@@ -15,6 +15,7 @@ import { MainLayout } from "../Pages/MainLayout";
 import { EsqueceuSenha } from "../Pages/EsqueceuSenha";
 import { EmailEnviado } from "../Pages/EmailEnviado";
 import { AlterarSenha } from "../Pages/AlterarSenha";
+import { DescritivoProduto } from "../Pages/DescritivoProduto";
 
 export default function AppRoutes() {
   return (
@@ -40,6 +41,7 @@ export default function AppRoutes() {
           <Route path="login" element={<Login />} />
           <Route path="favoritos" element={<Favoritos />} />
           <Route path="produto/:id" element={<Produto />} />
+          <Route path="descricaoProduto/:id" element={<DescritivoProduto />} />
           <Route
             path="perfil"
             element={
