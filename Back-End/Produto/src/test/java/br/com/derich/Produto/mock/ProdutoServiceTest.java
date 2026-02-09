@@ -21,6 +21,7 @@ import org.springframework.data.domain.Sort;
 
 // Todos os testes são mock, testes unitários. Nada acontece no banco de dados
 // Rodar com mvn test pois é um teste unitário terminado em Test
+// Teste unitário de Service: Service = real; Dependências (Repository, Client, Gateway, etc.) = mock
 @ExtendWith(MockitoExtension.class)
 public class ProdutoServiceTest {
 
@@ -57,7 +58,7 @@ public class ProdutoServiceTest {
     }
 
     @Test
-    void listarProdutos_deveRetornarListaOrdenadaPorNome() {
+    void givenProdutosDesordenados_whenListarProdutos_thenRetornaOrdenadosPorNome() {
         Produto p1 = novoProduto();
         Produto p2 = novoProduto();
         p2.setNome("A outro produto");
@@ -96,6 +97,8 @@ public class ProdutoServiceTest {
     @Test
     void atualizarEstoque_quandoEstoqueSuficiente_deveDiminuirEstoqueESalvar() {
         Produto produto = novoProduto(); // estoque 10
+
+//        retorna o próprio objeto quando busca pelo id 1
         when(produtoRepository.findById("1")).thenReturn(Optional.of(produto));
         when(produtoRepository.save(any(Produto.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -122,6 +125,7 @@ public class ProdutoServiceTest {
     @Test
     void atualizarProduto_quandoExistir_deveAtualizarCamposESalvar() {
         Produto existente = novoProduto();
+
         Produto atualizado = new Produto();
         atualizado.setImagemUrl(List.of("http://nova"));
         atualizado.setPrecoEmCentavos(2000);
@@ -130,21 +134,28 @@ public class ProdutoServiceTest {
         atualizado.setPromotionEnd(LocalDate.now().plusDays(10));
         atualizado.setPromotionalPrice(1500);
 
-        when(produtoRepository.findById("1")).thenReturn(Optional.of(existente));
-        when(produtoRepository.save(any(Produto.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(produtoRepository.findById("1"))
+                .thenReturn(Optional.of(existente));
 
         produtoService.atualizarProduto("1", atualizado);
 
         ArgumentCaptor<Produto> captor = ArgumentCaptor.forClass(Produto.class);
         verify(produtoRepository).save(captor.capture());
+
         Produto salvo = captor.getValue();
 
-        assertEquals(atualizado.getImagemUrl(), salvo.getImagemUrl());
-        assertEquals(atualizado.getPrecoEmCentavos(), salvo.getPrecoEmCentavos());
-        assertEquals(atualizado.getEstoque(), salvo.getEstoque());
-        assertEquals(atualizado.getPromotionStart(), salvo.getPromotionStart());
-        assertEquals(atualizado.getPromotionEnd(), salvo.getPromotionEnd());
-        assertEquals(atualizado.getPromotionalPrice(), salvo.getPromotionalPrice());
+        assertAll(
+                () -> assertEquals(atualizado.getImagemUrl(), salvo.getImagemUrl()),
+                () -> assertEquals(atualizado.getPrecoEmCentavos(), salvo.getPrecoEmCentavos()),
+                () -> assertEquals(atualizado.getEstoque(), salvo.getEstoque()),
+                () -> assertEquals(atualizado.getPromotionStart(), salvo.getPromotionStart()),
+                () -> assertEquals(atualizado.getPromotionEnd(), salvo.getPromotionEnd()),
+                () -> assertEquals(atualizado.getPromotionalPrice(), salvo.getPromotionalPrice())
+        );
+
+        // (Opcional, mas boa prática)
+        verify(produtoRepository).findById("1");
+        verifyNoMoreInteractions(produtoRepository);
     }
 
     @Test

@@ -1,6 +1,8 @@
 package br.com.derich.Produto.integration;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -12,9 +14,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.core.parameters.P;
 import org.springframework.test.context.ActiveProfiles;
 
 // Rodar com mvn verify pois é um teste de integração terminado em IT
+
+// Anotação necessária para utilizar o application-test.yml
 @ActiveProfiles("test")
 @SpringBootTest
 class ProdutoServiceIT {
@@ -63,12 +68,39 @@ class ProdutoServiceIT {
         Produto atualizado = produtoService.buscarProdutoPorId(salvo.getId());
         assertEquals(7, atualizado.getEstoque());
 
-        // 🔹 DELETE
-        boolean deletado = produtoService.deletarProduto(salvo.getId());
-        assertTrue(deletado);
+        Produto produto = new Produto();
+        produto.setNome("Produto Integração Atualizado");
+        produto.setImagemUrl(List.of("http://img"));
+        produto.setPrecoEmCentavos(3000);
+        produto.setEstoque(3);
+        produto.setPromotionStart(LocalDate.now().minusDays(1));
+        produto.setPromotionEnd(LocalDate.now().plusDays(1));
+        produtoService.cadastrarProduto(produto);
+        assertNotNull(produto.getId());
 
-        Produto apagado = produtoService.buscarProdutoPorId(salvo.getId());
-        assertNull(apagado);
+        produtoService.atualizarProduto(salvo.getId(), produto);
+        /*
+            Após atualizar o produto, o antigo fica salvo em memória,
+            sendo necessário buscar ele novamente no banco de dados para atualizar também em memória
+        */
+        Produto produtoAtualizadoBanco = produtoService.buscarProdutoPorId(salvo.getId());
+
+        assertEquals(produto.getImagemUrl(), produtoAtualizadoBanco.getImagemUrl());
+        assertEquals(produto.getPrecoEmCentavos(), produtoAtualizadoBanco.getPrecoEmCentavos());
+        assertEquals(produto.getEstoque(), produtoAtualizadoBanco.getEstoque());
+
+        // 🔹 DELETE
+        boolean deletadoAtualizado = produtoService.deletarProduto(produto.getId());
+        assertTrue(deletadoAtualizado);
+
+        boolean deletadoOriginal = produtoService.deletarProduto(salvo.getId());
+        assertTrue(deletadoOriginal);
+
+        Produto apagadoAtualizado = produtoService.buscarProdutoPorId(produto.getId());
+        assertNull(apagadoAtualizado);
+
+        Produto apagadoOriginal = produtoService.buscarProdutoPorId(salvo.getId());
+        assertNull(apagadoOriginal);
     }
 }
 
