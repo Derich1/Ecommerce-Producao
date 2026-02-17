@@ -2,24 +2,44 @@ package br.com.derich.Venda.mock;
 
 import br.com.derich.DTO.ProdutoCompradoDTO;
 import br.com.derich.DTO.VendaDTO;
+import br.com.derich.Venda.DTO.*;
+import br.com.derich.Venda.DTO.melhorenvio.EntregaRequest;
+import br.com.derich.Venda.DTO.melhorenvio.FreteRequest;
+import br.com.derich.Venda.DTO.melhorenvio.VolumeDTO;
+import br.com.derich.Venda.entity.Frete;
 import br.com.derich.Venda.entity.Venda;
 import br.com.derich.Venda.processamento.IEtapaProcessamento;
 import br.com.derich.Venda.repository.IFreteRepository;
 import br.com.derich.Venda.repository.IVendaRepository;
 import br.com.derich.Venda.service.ProdutoServiceClient;
 import br.com.derich.Venda.service.VendaService;
+import br.com.derich.Venda.DTO.melhorenvio.Package;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mercadopago.MercadoPagoConfig;
+import com.mercadopago.client.payment.PaymentClient;
+import com.mercadopago.core.MPRequestOptions;
+import com.mercadopago.exceptions.MPApiException;
+import com.mercadopago.exceptions.MPException;
+import com.mercadopago.resources.payment.Payment;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -115,90 +135,339 @@ class VendaServiceTest {
         assertEquals(1.2d, produtoEnviado.getWeight(), 1e-6);
     }
 
-    /*
-    public PaymentResponseDTO processarPagamento(PagamentoCartaoRequestDTO pagamentoCartaoRequestDTO) throws Exception {
+    @Test
+    void processarPagamento() {
+        //Se vendaRepository.findById é chamado
+        //Se vendaRepository.save é chamado
+        //Se o status da venda vira "Aprovado"
+        //Se o pagamentoId é salvo corretamente
+        //Se o PaymentResponseDTO contém os dados esperados
 
-        try {
-            MercadoPagoConfig.setAccessToken(mercadoPagoAccessToken);
-            Map<String, String> customHeaders = new HashMap<>();
-            customHeaders.put("x-idempotency-key", pagamentoCartaoRequestDTO.deviceId());
-            customHeaders.put("x-device-session-id", pagamentoCartaoRequestDTO.deviceId());
+        // Preparar Venda existente
+        String vendaId = UUID.randomUUID().toString();
+        Venda existingVenda = new Venda();
+        existingVenda.setId(vendaId);
+        when(vendaRepository.findById(vendaId)).thenReturn(Optional.of(existingVenda));
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-            MPRequestOptions requestOptions = MPRequestOptions.builder()
-                    .customHeaders(customHeaders)
-                    .build();
+        // Montar PagamentoCartaoRequestDTO como mock e seus subobjetos
+        PagamentoCartaoRequestDTO request = mock(PagamentoCartaoRequestDTO.class);
+        when(request.deviceId()).thenReturn("device-123");
+        when(request.vendaId()).thenReturn(vendaId);
+        when(request.token()).thenReturn("card-token-abc");
+        when(request.transactionAmount()).thenReturn(new BigDecimal("123.45"));
+        when(request.installments()).thenReturn(1);
+        when(request.paymentMethodId()).thenReturn("visa");
+        when(request.payment_type_id()).thenReturn("credit_card");
+        when(request.productDescription()).thenReturn("Produto Teste");
 
-            PaymentClient paymentClient = new PaymentClient();
+        // Items
+        ItemDTO item = mock(ItemDTO.class);
+        when(item.id()).thenReturn("it-1");
+        when(item.title()).thenReturn("Item 1");
+        when(item.description()).thenReturn("Descrição");
+        when(item.quantity()).thenReturn(1);
+        // unitaryValue vem em centavos no seu código: ex: 1000 -> R$10.00; use BigDecimal de centavos
+        when(item.unitaryValue()).thenReturn(new BigDecimal("1000"));
+        when(request.items()).thenReturn(List.of(item));
 
-            List<PaymentItemRequest> items = new ArrayList<>();
-            for (ItemDTO itemDTO : pagamentoCartaoRequestDTO.items()) {
-                PaymentItemRequest item = PaymentItemRequest.builder()
-                        .id(itemDTO.id())
-                        .title(itemDTO.title())
-                        .description(itemDTO.description())
-                        .quantity(itemDTO.quantity())
-                        .unitPrice(itemDTO.unitaryValue().divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP))
-                        .build();
-                items.add(item);
+        // Payer e identification
+        PayerIdentificationDTO idDto = mock(PayerIdentificationDTO.class);
+        when(idDto.type()).thenReturn("CPF");
+        when(idDto.number()).thenReturn("12345678901");
+
+        PayerDTO payer = mock(PayerDTO.class);
+        when(payer.firstName()).thenReturn("Joao");
+        when(payer.lastName()).thenReturn("Silva");
+        when(payer.email()).thenReturn("joao@example.com");
+        when(payer.identification()).thenReturn(idDto);
+        when(request.payer()).thenReturn(payer);
+
+        // Mock do Payment retornado pelo SDK
+        Payment createdPayment = mock(Payment.class);
+        when(createdPayment.getId()).thenReturn(123L);
+        when(createdPayment.getStatus()).thenReturn("approved");
+        when(createdPayment.getStatusDetail()).thenReturn("accredited");
+
+        // Mock estático do MercadoPagoConfig (evita efeitos colaterais)
+        try (MockedStatic<MercadoPagoConfig> mpConfig = mockStatic(MercadoPagoConfig.class)) {
+            mpConfig.when(() -> MercadoPagoConfig.setAccessToken(anyString())).thenAnswer(inv -> null);
+
+            // Mock da construção de PaymentClient para interceptar 'new PaymentClient()'
+            try (MockedConstruction<PaymentClient> mocked = mockConstruction(PaymentClient.class,
+                    (mock, context) -> {
+                        // quando create(...) for chamado, retorna nosso createdPayment
+                        when(mock.create(any(), any(MPRequestOptions.class))).thenReturn(createdPayment);
+                    })) {
+
+                // Executa o método sob teste
+                PaymentResponseDTO response = vendaService.processarPagamento(request);
+
+                // Verificações do DTO de resposta
+                assertNotNull(response);
+                assertEquals(123L, response.id());
+                assertEquals(String.valueOf("approved"), response.status());
+                assertEquals("accredited", response.detail());
+
+                // Captura Venda salva e verifica campos atualizados
+                // (aqui usamos verify e um ArgumentCaptor para inspecionar o objeto salvo)
+                @SuppressWarnings("unchecked")
+                ArgumentCaptor<Venda> vendaCaptor = ArgumentCaptor.forClass(Venda.class);
+                verify(vendaRepository).save(vendaCaptor.capture());
+                Venda saved = vendaCaptor.getValue();
+
+                assertEquals("Aprovado", saved.getStatus());
+                assertEquals(Long.valueOf(123L), saved.getPagamentoId());
+                assertEquals("credit_card", saved.getMetodoPagamento());
+                assertEquals("approved", saved.getStatusPagamento());
+                assertEquals(request.installments(), saved.getInstallments());
+                assertEquals(request.transactionAmount(), saved.getTotal());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
             }
-
-            PaymentAdditionalInfoPayerRequest payerInfo = PaymentAdditionalInfoPayerRequest.builder()
-                    .firstName(pagamentoCartaoRequestDTO.payer().firstName())
-                    .lastName(pagamentoCartaoRequestDTO.payer().lastName())
-                    .build();
-
-            PaymentAdditionalInfoRequest additionalInfo = PaymentAdditionalInfoRequest.builder()
-                    .items(items)
-                    .payer(payerInfo)
-                    .build();
-
-            PaymentCreateRequest paymentCreateRequest = PaymentCreateRequest.builder()
-                    .transactionAmount(pagamentoCartaoRequestDTO.transactionAmount())
-                    .externalReference(pagamentoCartaoRequestDTO.vendaId())
-                    .token(pagamentoCartaoRequestDTO.token())
-                    .description(pagamentoCartaoRequestDTO.productDescription())
-                    .installments(pagamentoCartaoRequestDTO.installments())
-                    .paymentMethodId(pagamentoCartaoRequestDTO.paymentMethodId())
-                    .statementDescriptor(pagamentoCartaoRequestDTO.productDescription())
-                    .additionalInfo(additionalInfo)
-                    .payer(PaymentPayerRequest.builder()
-                            .firstName(pagamentoCartaoRequestDTO.payer().firstName())
-                            .lastName(pagamentoCartaoRequestDTO.payer().lastName())
-                            .email(pagamentoCartaoRequestDTO.payer().email())
-                            .identification(IdentificationRequest.builder()
-                                    .type(pagamentoCartaoRequestDTO.payer().identification().type())
-                                    .number(pagamentoCartaoRequestDTO.payer().identification().number())
-                                    .build())
-                            .build())
-                    .build();
-
-            String jsonPayload = mapper.writeValueAsString(paymentCreateRequest);
-            logger.info(">>> MERCADO PAGO REQUEST JSON:\n" + jsonPayload);
-            Payment createdPayment = paymentClient.create(paymentCreateRequest, requestOptions);
-            Long paymentId = createdPayment.getId();
-
-            Venda venda = vendaRepository.findById(pagamentoCartaoRequestDTO.vendaId())
-                    .orElseThrow(() -> new RuntimeException("Venda não encontrada"));
-
-            venda.setStatus("Aprovado");
-            venda.setPagamentoId(paymentId);
-            venda.setMetodoPagamento(pagamentoCartaoRequestDTO.payment_type_id());
-            venda.setStatusPagamento(createdPayment.getStatus());
-            venda.setInstallments(pagamentoCartaoRequestDTO.installments());
-            venda.setTotal(pagamentoCartaoRequestDTO.transactionAmount());
-            vendaRepository.save(venda);
-
-            return new PaymentResponseDTO(
-                    createdPayment.getId(),
-                    String.valueOf(createdPayment.getStatus()),
-                    createdPayment.getStatusDetail());
-        } catch (MPApiException apiException) {
-            throw new RuntimeException(apiException.getApiResponse().getContent());
-        } catch (MPException exception) {
-            throw new RuntimeException(exception.getMessage());
         }
     }
-     */
+
+    @Test
+    void pix_deveCriarPagamentoPix_eAtualizarVenda() throws MPException, MPApiException {
+        // Arrange
+        String vendaId = UUID.randomUUID().toString();
+
+        // Venda existente no repositório
+        Venda vendaExistente = new Venda();
+        vendaExistente.setId(vendaId);
+        when(vendaRepository.findById(vendaId)).thenReturn(Optional.of(vendaExistente));
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Mock do request e sub-objetos
+        PaymentPixRequestDTO request = mock(PaymentPixRequestDTO.class);
+        PayerDTO payer = mock(PayerDTO.class);
+        PayerIdentificationDTO identification = mock(PayerIdentificationDTO.class);
+
+        BigDecimal transactionAmount = new BigDecimal("250.00"); // R$250.00
+        LocalDateTime expiration = LocalDateTime.now().plusDays(1);
+
+        when(request.vendaId()).thenReturn(vendaId);
+        when(request.transactionAmount()).thenReturn(transactionAmount);
+        when(request.description()).thenReturn("Pagamento via PIX - Pedido " + vendaId);
+        when(request.dateOfExpiration()).thenReturn(expiration);
+        when(request.payer()).thenReturn(payer);
+
+        when(payer.email()).thenReturn("cliente@example.com");
+        when(payer.firstName()).thenReturn("Joao");
+        when(payer.identification()).thenReturn(identification);
+        when(identification.type()).thenReturn("CPF");
+        when(identification.number()).thenReturn("12345678901");
+
+        // Mock do Payment retornado pelo SDK
+        Payment createdPayment = mock(Payment.class);
+        when(createdPayment.getStatus()).thenReturn("approved");
+
+        // Intercepta MercadoPagoConfig.setAccessToken e a construção de PaymentClient
+        try (MockedStatic<MercadoPagoConfig> mpConfig = mockStatic(MercadoPagoConfig.class)) {
+            mpConfig.when(() -> MercadoPagoConfig.setAccessToken(anyString())).thenAnswer(inv -> null);
+
+            try (MockedConstruction<PaymentClient> mocked = mockConstruction(PaymentClient.class,
+                    (mockClient, context) -> {
+                        // quando create(...) for chamado, retorna nosso createdPayment
+                        when(mockClient.create(any(), any(MPRequestOptions.class))).thenReturn(createdPayment);
+                    })) {
+
+                // Act
+                Payment result = vendaService.pix(request);
+
+                // Assert - retornou o payment vindo do client
+                assertSame(createdPayment, result);
+
+                // Captura venda salva e verifica campos atualizados
+                ArgumentCaptor<Venda> vendaCaptor = ArgumentCaptor.forClass(Venda.class);
+                verify(vendaRepository).save(vendaCaptor.capture());
+                Venda saved = vendaCaptor.getValue();
+
+                assertEquals(0, transactionAmount.compareTo(saved.getTotal()), "Total deve ser igual ao transactionAmount");
+                assertEquals("Aprovado", saved.getStatus(), "Status deve ser 'Aprovado'");
+                assertEquals("Pix", saved.getMetodoPagamento(), "MetodoPagamento deve ser 'Pix'");
+                assertEquals("approved", saved.getStatusPagamento(), "StatusPagamento deve vir do Payment");
+
+                // Verifica que o PaymentClient.create(...) foi invocado
+                // (o mockConstruction cuida do mock, mas podemos checar se houve pelo número de construções)
+                assertEquals(1, mocked.constructed().size(), "PaymentClient deve ter sido instanciado uma vez");
+            }
+        }
+    }
+
+
+    @Test
+    void calcularFrete_deveRetornarCorpoResposta_quandoApiRetornaSucesso() throws Exception {
+
+        // Preenche campos privados via reflexão (funciona mesmo sem setters)
+        // Serve para inicializar campos que não são injetados via construtor
+        ReflectionTestUtils.setField(vendaService, "tokenMelhorEnvio", "token-de-teste-123");
+        ReflectionTestUtils.setField(vendaService, "nomeAplicacao", "MinhaApp/");
+        ReflectionTestUtils.setField(vendaService, "emailParaContato", "contato@exemplo.com");
+        ReflectionTestUtils.setField(vendaService, "fromPostalCode", "20040002");
+
+        FreteRequest freteRequest = mock(FreteRequest.class);
+        Package pacote = mock(Package.class);
+
+        when(freteRequest.toPostalCode()).thenReturn("01001000");
+        when(freteRequest.pacote()).thenReturn(pacote);
+
+        // Ajuste os retornos conforme os tipos reais (int/double). Aqui usamos números exemplo.
+        when(pacote.height()).thenReturn(10d);
+        when(pacote.width()).thenReturn(20d);
+        when(pacote.length()).thenReturn(30d);
+        when(pacote.weight()).thenReturn(2.5);
+
+        // Mock estático de HttpClient.newHttpClient()
+        try (MockedStatic<HttpClient> httpClientStatic = mockStatic(HttpClient.class)) {
+            HttpClient mockClient = mock(HttpClient.class);
+            httpClientStatic.when(HttpClient::newHttpClient).thenReturn(mockClient);
+
+            // Mock do HttpResponse<String>
+            @SuppressWarnings("unchecked")
+            HttpResponse<String> mockResponse = (HttpResponse<String>) mock(HttpResponse.class);
+            when(mockResponse.body()).thenReturn("{\"success\":true, \"preco\": 12.34}");
+
+            // Quando enviar qualquer HttpRequest e qualquer BodyHandler, retorna o mockResponse
+            when(mockClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                    .thenReturn(mockResponse);
+
+            // --- Act ---
+            String resposta = vendaService.calcularFrete(freteRequest);
+
+            // --- Assert ---
+            assertEquals("{\"success\":true, \"preco\": 12.34}", resposta);
+
+            // Verifica que foi chamado send(...) uma vez
+            verify(mockClient, times(1)).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
+        }
+    }
+
+    @Test
+    void inserirFretesNoCarrinhoMelhorEnvio_deveEnviarRequest_eSalvarFrete() throws Exception {
+        // Arrange
+        String vendaId = UUID.randomUUID().toString();
+
+        // Mock do dotenv para os dados do remetente
+        io.github.cdimascio.dotenv.Dotenv mockDotenv = mock(io.github.cdimascio.dotenv.Dotenv.class);
+        when(mockDotenv.get("POSTAL_CODE")).thenReturn("20040002");
+        when(mockDotenv.get("NAME")).thenReturn("Remetente Teste");
+        when(mockDotenv.get("ADDRESS")).thenReturn("Av Teste, 123");
+        when(mockDotenv.get("NUMBER")).thenReturn("123");
+        when(mockDotenv.get("DISTRICT")).thenReturn("Bairro");
+        when(mockDotenv.get("CITY")).thenReturn("Cidade");
+        when(mockDotenv.get("DOCUMENT")).thenReturn("12345678900");
+        when(mockDotenv.get("PHONE")).thenReturn("11999999999");
+
+        // Inject mocks / valores privados no service
+        ReflectionTestUtils.setField(vendaService, "dotenv", mockDotenv);
+        ReflectionTestUtils.setField(vendaService, "tokenMelhorEnvio", "token-de-teste-xyz");
+        ReflectionTestUtils.setField(vendaService, "nomeAplicacao", "MinhaApp/");
+        ReflectionTestUtils.setField(vendaService, "emailParaContato", "contato@exemplo.com");
+
+        // Criar mocks das repositories que são campos privados
+        IFreteRepository mockFreteRepository = mock(IFreteRepository.class);
+        ReflectionTestUtils.setField(vendaService, "freteRepository", mockFreteRepository);
+
+        // Mock da Venda existente no repositório
+        Venda vendaExistente = new Venda();
+        vendaExistente.setId(vendaId);
+        vendaExistente.setEmailCliente("cliente@example.com");
+        when(vendaRepository.findById(vendaId)).thenReturn(Optional.of(vendaExistente));
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(mockFreteRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Mock do EntregaRequest e VolumeDTO
+        EntregaRequest entregaRequest = mock(EntregaRequest.class);
+        VolumeDTO volume = mock(VolumeDTO.class);
+
+        when(entregaRequest.vendaId()).thenReturn(vendaId);
+        when(entregaRequest.toPostalCode()).thenReturn("01001000");
+        when(entregaRequest.toName()).thenReturn("Destinatario Teste");
+        when(entregaRequest.toAddress()).thenReturn("Rua Destino, 1");
+        when(entregaRequest.toNumber()).thenReturn(1);
+        when(entregaRequest.toDistrict()).thenReturn("BairroDestino");
+        when(entregaRequest.toCity()).thenReturn("CidadeDestino");
+        when(entregaRequest.toDocument()).thenReturn("98765432100");
+        when(entregaRequest.toComplemento()).thenReturn("Apto 101");
+        when(entregaRequest.toPhone()).thenReturn("21988888888");
+        when(entregaRequest.receipt()).thenReturn(false);
+        when(entregaRequest.ownHand()).thenReturn(false);
+        when(entregaRequest.reverse()).thenReturn(false);
+        when(entregaRequest.nonCommercial()).thenReturn(false);
+        when(entregaRequest.insuranceValue()).thenReturn(0d);
+        when(entregaRequest.service()).thenReturn(1);
+
+        // Produtos (listas)
+        when(entregaRequest.productName()).thenReturn(List.of("Produto A"));
+        when(entregaRequest.productQuantity()).thenReturn(List.of(1));
+        when(entregaRequest.productUnitaryValue()).thenReturn(List.of(1000d)); // centavos como string
+
+        // Volume
+        when(entregaRequest.volume()).thenReturn(volume);
+        when(volume.height()).thenReturn(10d);
+        when(volume.width()).thenReturn(20d);
+        when(volume.length()).thenReturn(30d);
+        when(volume.weight()).thenReturn(2.5);
+
+        // Mock estático de HttpClient.newHttpClient()
+        try (MockedStatic<HttpClient> httpClientStatic = mockStatic(HttpClient.class)) {
+            HttpClient mockClient = mock(HttpClient.class);
+            httpClientStatic.when(HttpClient::newHttpClient).thenReturn(mockClient);
+
+            // Mock do HttpResponse<String> com o JSON esperado pela sua implementação
+            @SuppressWarnings("unchecked")
+            HttpResponse<String> mockResponse = (HttpResponse<String>) mock(HttpResponse.class);
+            String respostaJson = "{\"id\":\"etag-123\",\"protocol\":\"prot-456\"}";
+            when(mockResponse.body()).thenReturn(respostaJson);
+
+            // Quando enviar qualquer HttpRequest e qualquer BodyHandler, retorna o mockResponse
+            when(mockClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                    .thenReturn(mockResponse);
+
+            // Act
+            String responseBody = vendaService.inserirFretesNoCarrinhoMelhorEnvio(entregaRequest);
+
+            // Assert - retorno da API
+            assertEquals(respostaJson, responseBody);
+
+            // Verifica que a venda foi buscada e salva com idEtiqueta atualizado
+            verify(vendaRepository).findById(vendaId);
+            ArgumentCaptor<Venda> vendaCaptor = ArgumentCaptor.forClass(Venda.class);
+            verify(vendaRepository).save(vendaCaptor.capture());
+            Venda savedVenda = vendaCaptor.getValue();
+            assertEquals("etag-123", savedVenda.getIdEtiqueta());
+
+            // Verifica que o frete foi salvo no repositório de fretes com os dados esperados
+            ArgumentCaptor<Frete> freteCaptor = ArgumentCaptor.forClass(Frete.class);
+            verify(mockFreteRepository).save(freteCaptor.capture());
+            Frete savedFrete = freteCaptor.getValue();
+
+            assertEquals(vendaId, savedFrete.getVendaId());
+            assertEquals("etag-123", savedFrete.getIdEtiqueta());
+            assertEquals("prot-456", savedFrete.getCodigoEnvio());
+            assertEquals("cliente@example.com", savedFrete.getEmailCliente());
+
+            // Verifica que o pacote corresponde ao volume enviado
+            Package pacote = savedFrete.getPacote();
+            assertNotNull(pacote);
+            assertEquals(10, pacote.height());
+            assertEquals(20, pacote.width());
+            assertEquals(30, pacote.length());
+            assertEquals(2.5, pacote.weight(), 1e-6);
+
+            // Verifica lista de produtos do frete
+            assertNotNull(savedFrete.getProdutos());
+            assertEquals(1, savedFrete.getProdutos().size());
+            assertEquals("Produto A", savedFrete.getProdutos().getFirst().getNome());
+            assertEquals(1, savedFrete.getProdutos().getFirst().getQuantidade());
+
+            // Verifica que o HttpClient.send foi chamado exatamente 1 vez
+            verify(mockClient, times(1)).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
+        }
+    }
+
 
     @Test
     void atualizarVenda_quandoExiste_deveAtualizarCamposESalvar() {
