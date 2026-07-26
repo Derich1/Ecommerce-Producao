@@ -77,8 +77,6 @@ public class VendaService {
 
     private final ProdutoServiceClient produtoServiceClient;
 
-    private final WebClient webClient;
-
     @Autowired
     public VendaService(
             IVendaRepository vendaRepository,
@@ -87,7 +85,6 @@ public class VendaService {
         this.vendaRepository = vendaRepository;
         this.etapas = etapas; // Já virá ordenada pelo @Order
         this.produtoServiceClient = produtoServiceClient;
-        this.webClient = webClient;
     }
 
     public Venda salvarVenda(VendaDTO vendaDTO) {
