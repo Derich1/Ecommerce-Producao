@@ -95,7 +95,7 @@ public class VendaController {
                                 .title(produto.getNome()) // Nome do produto
                                 .quantity(produto.getQuantidade()) // Quantidade
                                 .currencyId("BRL") // Moeda
-                                .unitPrice(new BigDecimal(produto.getPrecoUnitario())) // Preço unitário
+                                .unitPrice(BigDecimal.valueOf(produto.getPrecoUnitario())) // Preço unitário
                                 .build();
 
                 items.add(item);
