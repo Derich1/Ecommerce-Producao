@@ -61,21 +61,21 @@ public class VendaService {
             .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
             .configure(SerializationFeature.INDENT_OUTPUT, true);
 
-    private String mercadoPagoAccessToken = dotenv.get("tokenMP");
+    private final String mercadoPagoAccessToken = dotenv.get("tokenMP");
 
-    private String tokenMelhorEnvio = dotenv.get("tokenME");
+    private final String tokenMelhorEnvio = dotenv.get("tokenME");
 
-    private String emailParaContato = dotenv.get("emailContato");
+    private final String emailParaContato = dotenv.get("emailContato");
 
-    private String nomeAplicacao = "Ecommerce";
+    private final String nomeAplicacao = "Ecommerce";
 
-    private String fromPostalCode = dotenv.get("POSTAL_CODE");
+    private final String fromPostalCode = dotenv.get("POSTAL_CODE");
 
     private static final Logger logger = LoggerFactory.getLogger(CompraFreteHandler.class);
 
     private final List<IEtapaProcessamento> etapas;
 
-    private ProdutoServiceClient produtoServiceClient;
+    private final ProdutoServiceClient produtoServiceClient;
 
     private final WebClient webClient;
 
