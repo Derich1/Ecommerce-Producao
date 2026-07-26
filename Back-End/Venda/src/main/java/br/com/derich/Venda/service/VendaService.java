@@ -117,7 +117,7 @@ public class VendaService {
                     produto.setWeight(dto.getWeight());
                     return produto;
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         venda.setProdutos(produtos);
 
