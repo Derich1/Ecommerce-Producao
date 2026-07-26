@@ -313,7 +313,6 @@ class VendaServiceTest {
         when(freteRequest.toPostalCode()).thenReturn("01001000");
         when(freteRequest.pacote()).thenReturn(pacote);
 
-        // Ajuste os retornos conforme os tipos reais (int/double). Aqui usamos números exemplo.
         when(pacote.height()).thenReturn(10d);
         when(pacote.width()).thenReturn(20d);
         when(pacote.length()).thenReturn(30d);
@@ -497,7 +496,8 @@ class VendaServiceTest {
         // Verifica que salvou a venda
         verify(vendaRepository).save(vendaMock);
 
-        // O metodo retorna o objeto salvo (conforme implementação)
+        // Com assertSame: Está garantido que o serviço não criou um objeto novo sem necessidade.
+        // Ele pegou o objeto que veio do banco, modificou a instância original e a retornou.
         assertSame(vendaMock, resultado);
     }
 
