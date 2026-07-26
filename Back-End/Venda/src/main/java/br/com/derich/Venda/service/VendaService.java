@@ -453,11 +453,11 @@ public class VendaService {
 
                     // Chamar o microsserviço de produto para atualizar o estoque
                     try {
-                        logger.info("🔄 Chamando serviço de produto para atualizar estoque de " + produtoId);
+                        logger.info("Chamando serviço de produto para atualizar estoque de {}", produtoId);
                         produtoServiceClient.atualizarEstoque(produtoId, quantidade);
-                        logger.info("✅ Estoque atualizado com sucesso para o produto: " + produtoId);
+                        logger.info("Estoque atualizado com sucesso para o produto: {}", produtoId);
                     } catch (Exception e) {
-                        logger.error("❌ Erro ao atualizar estoque do produto " + produtoId + ": " + e.getMessage());
+                        logger.error("❌ Erro ao atualizar estoque do produto {}: {}", produtoId, e.getMessage());
                     }
                 }
             } catch (ApiException e) {
