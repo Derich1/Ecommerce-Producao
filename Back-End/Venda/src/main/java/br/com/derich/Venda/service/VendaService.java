@@ -51,10 +51,8 @@ public class VendaService {
 
     Dotenv dotenv = Dotenv.load();
 
-    @Autowired
     private IVendaRepository vendaRepository;
 
-    @Autowired
     private IFreteRepository freteRepository;
 
     ObjectMapper mapper = new ObjectMapper()
@@ -80,11 +78,14 @@ public class VendaService {
     @Autowired
     public VendaService(
             IVendaRepository vendaRepository,
-            List<IEtapaProcessamento> etapas, ProdutoServiceClient produtoServiceClient, WebClient webClient) {
+            List<IEtapaProcessamento> etapas,
+            ProdutoServiceClient produtoServiceClient,
+            IFreteRepository freteRepository) {
 
         this.vendaRepository = vendaRepository;
         this.etapas = etapas; // Já virá ordenada pelo @Order
         this.produtoServiceClient = produtoServiceClient;
+        this.freteRepository = freteRepository;
     }
 
     public Venda salvarVenda(VendaDTO vendaDTO) {
