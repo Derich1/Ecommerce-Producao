@@ -71,7 +71,7 @@ public class VendaService {
 
     private final String fromPostalCode = dotenv.get("POSTAL_CODE");
 
-    private static final Logger logger = LoggerFactory.getLogger(CompraFreteHandler.class);
+    private static final Logger logger = LoggerFactory.getLogger(VendaService.class);
 
     private final List<IEtapaProcessamento> etapas;
 
