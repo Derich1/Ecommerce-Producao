@@ -53,7 +53,7 @@ public class VendaService {
 
     private final IVendaRepository vendaRepository;
 
-    private IFreteRepository freteRepository;
+    private final IFreteRepository freteRepository;
 
     ObjectMapper mapper = new ObjectMapper()
             .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
