@@ -1,9 +1,4 @@
 spring:
-#  rabbitmq:
-#    host: rabbitmq
-#    port: 5672
-#    username: guest
-#    password: guest
   mail:
     host: smtp.gmail.com
     port: 587
