@@ -294,7 +294,6 @@ public class VendaService {
         List<Map<String, Object>> packagesList = Collections.singletonList(pkg);
         jsonMap.put("packages", packagesList);
 
-        ObjectMapper mapper = new ObjectMapper();
         mapper.enable(SerializationFeature.INDENT_OUTPUT);
         String jsonBody = mapper.writeValueAsString(jsonMap);
 

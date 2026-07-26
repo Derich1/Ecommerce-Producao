@@ -58,7 +58,7 @@ class VendaServiceTest {
     private ProdutoServiceClient produtoServiceClient;
 
     @Mock
-    private WebClient webClient;
+    private IFreteRepository freteRepository;
 
     @Mock
     private IEtapaProcessamento etapaMock;
@@ -71,7 +71,7 @@ class VendaServiceTest {
     @BeforeEach
     void setup() {
         etapas = Collections.singletonList(etapaMock);
-        vendaService = new VendaService(vendaRepository, etapas, produtoServiceClient, webClient);
+        vendaService = new VendaService(vendaRepository, etapas, produtoServiceClient, freteRepository);
     }
 
     @Test
