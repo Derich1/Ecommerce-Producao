@@ -385,8 +385,6 @@ public class VendaService {
 
         jsonMap.put("volumes", volumesList);
 
-        // Converte o mapa em uma string JSON
-        ObjectMapper mapper = new ObjectMapper();
         String jsonBody = mapper.writeValueAsString(jsonMap);
 
         HttpRequest request = HttpRequest.newBuilder()
