@@ -51,7 +51,7 @@ public class VendaService {
 
     Dotenv dotenv = Dotenv.load();
 
-    private IVendaRepository vendaRepository;
+    private final IVendaRepository vendaRepository;
 
     private IFreteRepository freteRepository;
 
