@@ -7,7 +7,6 @@ import br.com.derich.Venda.DTO.melhorenvio.Package;
 import br.com.derich.Venda.entity.Frete;
 import br.com.derich.Venda.entity.Venda;
 import br.com.derich.Venda.exception.ApiException;
-import br.com.derich.Venda.handler.CompraFreteHandler;
 import br.com.derich.Venda.processamento.IEtapaProcessamento;
 import br.com.derich.Venda.repository.IFreteRepository;
 import br.com.derich.Venda.repository.IVendaRepository;
@@ -26,12 +25,8 @@ import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Mono;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -43,8 +38,6 @@ import java.net.http.HttpResponse;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.*;
-import java.util.logging.Level;
-import java.util.stream.Collectors;
 
 @Service
 public class VendaService {
