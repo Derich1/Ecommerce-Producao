@@ -367,7 +367,7 @@ public class VendaService {
             Map<String, Object> product = new HashMap<>();
             product.put("name", entregaRequest.productName().get(i));
             product.put("quantity", entregaRequest.productQuantity().get(i));
-            BigDecimal unitaryValueReais = new BigDecimal(entregaRequest.productUnitaryValue().get(i))
+            BigDecimal unitaryValueReais = BigDecimal.valueOf(entregaRequest.productUnitaryValue().get(i))
                     .divide(new BigDecimal(100), 2, RoundingMode.HALF_UP);
             product.put("unitary_value", unitaryValueReais);
             productsList.add(product);
