@@ -1,5 +1,5 @@
 ARG ARG_PLATFORM=linux/amd64
-FROM --platform=${ARG_PLATFORM} openjdk:23-jdk-slim
+FROM --platform=${ARG_PLATFORM} eclipse-temurin:23-jdk
 LABEL maintainer="Derich Rosário"
 # Defina o diretório de trabalho no container
 WORKDIR /app
