@@ -24,13 +24,16 @@ import java.util.Map;
 @RequestMapping("/cliente")
 public class ClienteController {
 
-    @Autowired
-    private ClienteService clienteService;
+    private final ClienteService clienteService;
 
-    @Autowired
-    private JwtService jwtService;
+    private final JwtService jwtService;
 
     private static final Logger logger = LoggerFactory.getLogger(ClienteController.class);
+
+    public ClienteController(ClienteService clienteService, JwtService jwtService) {
+        this.clienteService = clienteService;
+        this.jwtService = jwtService;
+    }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequestDTO loginRequest) {
