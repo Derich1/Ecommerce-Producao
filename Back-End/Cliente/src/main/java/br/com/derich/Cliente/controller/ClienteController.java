@@ -37,30 +37,14 @@ public class ClienteController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequestDTO loginRequest) {
-        try {
-            LoginResponseDTO response = clienteService.login(loginRequest);
-            return ResponseEntity.ok(response);
-        } catch (IllegalArgumentException e) {
-            e.printStackTrace();
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
-        } catch (RuntimeException e) {
-            e.printStackTrace();
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
-        }
+        LoginResponseDTO response = clienteService.login(loginRequest);
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/loginAdmin")
     public ResponseEntity<?> loginAdmin(@RequestBody LoginRequestDTO loginRequest) {
-        try {
-            LoginResponseDTO response = clienteService.loginAdmin(loginRequest);
-            return ResponseEntity.ok(response);
-        } catch (IllegalArgumentException e) {
-            e.printStackTrace();
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
-        } catch (RuntimeException e) {
-            e.printStackTrace();
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
-        }
+        LoginResponseDTO response = clienteService.loginAdmin(loginRequest);
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/cadastrar")
