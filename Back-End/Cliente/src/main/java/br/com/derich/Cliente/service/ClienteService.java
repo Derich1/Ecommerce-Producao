@@ -144,7 +144,7 @@ public class ClienteService {
 
             // Buscar o usuário no banco de dados
             Cliente cliente = clienteRepository.findByEmail(email)
-                    .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+                    .orElseThrow(() -> new UsuarioNaoEncontradoException("Usuário não encontrado"));
 
             // Retornar os dados do usuário
             return ResponseEntity.ok(cliente);
