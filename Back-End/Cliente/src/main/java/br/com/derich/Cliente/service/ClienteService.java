@@ -93,7 +93,7 @@ public class ClienteService {
                 .orElseThrow(() -> new UsuarioNaoEncontradoException("Usuário não encontrado"));
 
         if (!passwordEncoder.matches(loginRequest.senha(), cliente.getPassword())) {
-            throw new RuntimeException("Senha incorreta.");
+            throw new SenhaIncorretaException("Senha incorreta.");
         }
 
         logger.info("Tentando loginAdmin para {} com roles: {}",
