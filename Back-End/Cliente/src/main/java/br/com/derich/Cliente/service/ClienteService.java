@@ -6,6 +6,7 @@ import br.com.derich.Cliente.entity.CodigoRecuperacao;
 import br.com.derich.Cliente.exceptions.EmailCadastradoException;
 import br.com.derich.Cliente.exceptions.SenhaIncorretaException;
 import br.com.derich.Cliente.exceptions.UsuarioNaoEncontradoException;
+import br.com.derich.Cliente.mapper.ClienteMapper;
 import br.com.derich.Cliente.repository.IClienteRepository;
 import br.com.derich.Cliente.repository.ICodigoRecuperacaoRepository;
 import br.com.derich.Cliente.util.UtilService;
@@ -53,12 +54,14 @@ public class ClienteService {
 
     private final ICodigoRecuperacaoRepository codigoRecuperacaoRepository;
 
+    private final ClienteMapper mapper;
+
     private static final Logger logger = LoggerFactory.getLogger(ClienteService.class);
 
     // Usando Spring Cloud ou LoadBalancer não precisa especificar a porta
     private final String produtoServiceUrl = "http://produto:8082/produto/";
 
-    public ClienteService(IClienteRepository clienteRepository, PasswordEncoder passwordEncoder, JwtService jwtService, RestTemplate restTemplate, JavaMailSender emailSender, UtilService utilService, ICodigoRecuperacaoRepository codigoRecuperacaoRepository) {
+    public ClienteService(IClienteRepository clienteRepository, PasswordEncoder passwordEncoder, JwtService jwtService, RestTemplate restTemplate, JavaMailSender emailSender, UtilService utilService, ICodigoRecuperacaoRepository codigoRecuperacaoRepository, ClienteMapper mapper) {
         this.clienteRepository = clienteRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -66,6 +69,7 @@ public class ClienteService {
         this.emailSender = emailSender;
         this.utilService = utilService;
         this.codigoRecuperacaoRepository = codigoRecuperacaoRepository;
+        this.mapper = mapper;
     }
 
     public LoginResponseDTO login(LoginRequestDTO loginRequest) {
@@ -115,20 +119,19 @@ public class ClienteService {
                 cliente.getDatanascimento());
     }
 
-    public Cliente cadastrarCliente(ClienteRequestDTO data){
+    public ClienteResponseDTO cadastrarCliente(ClienteRequestDTO data){
 
         if (clienteRepository.findByEmail(data.email()).isPresent()) {
             throw new EmailCadastradoException("E-mail já cadastrado.");
         }
 
-        // Criação da entidade Cliente a partir do DTO
-        Cliente cliente = new Cliente(data);
+        Cliente cliente = mapper.toEntity(data);
 
-        // Criptografando a senha antes de salvar
         String senhaCriptografada = passwordEncoder.encode(cliente.getPassword());
         cliente.setPassword(senhaCriptografada);
 
-        return clienteRepository.save(cliente);
+        Cliente clienteSalvo = clienteRepository.save(cliente);
+        return mapper.toResponseDto(clienteSalvo);
     }
 
     public ResponseEntity<?> buscarDadosUsuario(@RequestHeader("Authorization") String token) {
