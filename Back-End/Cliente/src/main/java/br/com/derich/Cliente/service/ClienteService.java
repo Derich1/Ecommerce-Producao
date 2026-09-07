@@ -35,32 +35,35 @@ import java.util.stream.Collectors;
 @Service
 public class ClienteService {
 
-    @Autowired
-    private IClienteRepository clienteRepository;
+    private final IClienteRepository clienteRepository;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
 
-    @Autowired
-    private JwtService jwtService;
+    private final JwtService jwtService;
 
     // Serve para fazer chamadas para o microsserviço de produto
-    @Autowired
-    private RestTemplate restTemplate;
+    private final RestTemplate restTemplate;
 
-    @Autowired
-    private JavaMailSender emailSender;
+    private final JavaMailSender emailSender;
 
-    @Autowired
-    private UtilService utilService;
+    private final UtilService utilService;
 
-    @Autowired
-    private ICodigoRecuperacaoRepository codigoRecuperacaoRepository;
+    private final ICodigoRecuperacaoRepository codigoRecuperacaoRepository;
 
     private static final Logger logger = LoggerFactory.getLogger(ClienteService.class);
 
     // Usando Spring Cloud ou LoadBalancer não precisa especificar a porta
     private final String produtoServiceUrl = "http://produto:8082/produto/";
+
+    public ClienteService(IClienteRepository clienteRepository, PasswordEncoder passwordEncoder, JwtService jwtService, RestTemplate restTemplate, JavaMailSender emailSender, UtilService utilService, ICodigoRecuperacaoRepository codigoRecuperacaoRepository) {
+        this.clienteRepository = clienteRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+        this.restTemplate = restTemplate;
+        this.emailSender = emailSender;
+        this.utilService = utilService;
+        this.codigoRecuperacaoRepository = codigoRecuperacaoRepository;
+    }
 
     public LoginResponseDTO login(LoginRequestDTO loginRequest) {
 
