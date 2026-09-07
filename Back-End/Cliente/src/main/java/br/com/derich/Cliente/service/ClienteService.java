@@ -3,6 +3,7 @@ package br.com.derich.Cliente.service;
 import br.com.derich.Cliente.dto.*;
 import br.com.derich.Cliente.entity.Cliente;
 import br.com.derich.Cliente.entity.CodigoRecuperacao;
+import br.com.derich.Cliente.exceptions.EmailCadastradoException;
 import br.com.derich.Cliente.exceptions.SenhaIncorretaException;
 import br.com.derich.Cliente.exceptions.UsuarioNaoEncontradoException;
 import br.com.derich.Cliente.repository.IClienteRepository;
@@ -117,7 +118,7 @@ public class ClienteService {
     public Cliente cadastrarCliente(ClienteRequestDTO data){
 
         if (clienteRepository.findByEmail(data.email()).isPresent()) {
-            throw new IllegalArgumentException("E-mail já cadastrado.");
+            throw new EmailCadastradoException("E-mail já cadastrado.");
         }
 
         // Criação da entidade Cliente a partir do DTO
