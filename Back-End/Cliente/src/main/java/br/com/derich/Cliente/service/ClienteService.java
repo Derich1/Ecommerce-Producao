@@ -3,6 +3,7 @@ package br.com.derich.Cliente.service;
 import br.com.derich.Cliente.dto.*;
 import br.com.derich.Cliente.entity.Cliente;
 import br.com.derich.Cliente.entity.CodigoRecuperacao;
+import br.com.derich.Cliente.exceptions.SenhaIncorretaException;
 import br.com.derich.Cliente.repository.IClienteRepository;
 import br.com.derich.Cliente.repository.ICodigoRecuperacaoRepository;
 import br.com.derich.Cliente.util.UtilService;
@@ -71,7 +72,7 @@ public class ClienteService {
                 .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
 
         if (!passwordEncoder.matches(loginRequest.senha(), cliente.getPassword())) {
-            throw new RuntimeException("Senha incorreta.");
+            throw new SenhaIncorretaException("Senha incorreta.");
         }
 
         String token = jwtService.generateToken(cliente);
