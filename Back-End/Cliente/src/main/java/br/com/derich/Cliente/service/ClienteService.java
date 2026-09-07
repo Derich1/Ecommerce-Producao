@@ -90,7 +90,7 @@ public class ClienteService {
     public LoginResponseDTO loginAdmin(LoginRequestDTO loginRequest) {
 
         Cliente cliente = clienteRepository.findByEmail(loginRequest.email())
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+                .orElseThrow(() -> new UsuarioNaoEncontradoException("Usuário não encontrado"));
 
         if (!passwordEncoder.matches(loginRequest.senha(), cliente.getPassword())) {
             throw new RuntimeException("Senha incorreta.");
