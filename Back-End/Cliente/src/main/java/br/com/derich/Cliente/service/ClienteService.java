@@ -119,7 +119,7 @@ public class ClienteService {
                 cliente.getDatanascimento());
     }
 
-    public ClienteResponseDTO cadastrarCliente(ClienteRequestDTO data){
+    public ClientCreatedResponseDto cadastrarCliente(ClienteRequestDTO data){
 
         if (clienteRepository.findByEmail(data.email()).isPresent()) {
             throw new EmailCadastradoException("E-mail já cadastrado.");
@@ -130,8 +130,9 @@ public class ClienteService {
         String senhaCriptografada = passwordEncoder.encode(cliente.getPassword());
         cliente.setPassword(senhaCriptografada);
 
-        Cliente clienteSalvo = clienteRepository.save(cliente);
-        return mapper.toResponseDto(clienteSalvo);
+        String token = jwtService.generateToken(cliente);
+
+        return mapper.toClientCreatedResponse(cliente, token);
     }
 
     public ResponseEntity<?> buscarDadosUsuario(@RequestHeader("Authorization") String token) {
