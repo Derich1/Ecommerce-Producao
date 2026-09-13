@@ -48,42 +48,9 @@ public class ClienteController {
     }
 
     @PostMapping("/cadastrar")
-    public ResponseEntity<?> cadastrarCliente(@RequestBody ClienteRequestDTO data) {
-
-        try {
-            Cliente cliente = clienteService.cadastrarCliente(data);
-
-            // Gerar token JWT após o cadastro
-            String token = jwtService.generateToken(cliente);
-
-            // Retornar o token no JSON de resposta
-            Map<String, String> response = new HashMap<>();
-            response.put("message", "Cliente cadastrado com sucesso!");
-	    response.put("token", token);
-	    response.put("id", cliente.getId());
-            response.put("nome", cliente.getName());
-	    response.put("email", cliente.getEmail());
-	    response.put("numeroDocumento", cliente.getNumeroDocumento());
-	    response.put("telefone", cliente.getTelefone());
-	    response.put("datanascimento", cliente.getDatanascimento());
-
-            return ResponseEntity.ok(response);
-        } catch (IllegalArgumentException e) {
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("status", HttpStatus.BAD_REQUEST.value());
-            errorResponse.put("error", "Erro de validação");
-
-            // Separa as mensagens de erro em um array
-            String[] errorMessages = e.getMessage().split(", ");
-            errorResponse.put("messages", errorMessages);
-
-            return ResponseEntity.badRequest().body(errorResponse);
-        } catch (Exception e) {
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("status", HttpStatus.INTERNAL_SERVER_ERROR.value());
-            errorResponse.put("error", "Erro interno do servidor");
-            return ResponseEntity.internalServerError().body(errorResponse);
-        }
+    public ResponseEntity<ClientCreatedResponseDto> cadastrarCliente(@RequestBody ClienteRequestDTO data) {
+        ClientCreatedResponseDto cliente = clienteService.cadastrarCliente(data);
+        return ResponseEntity.status(HttpStatus.CREATED).body(cliente);
     }
 
     @GetMapping("/perfil")
