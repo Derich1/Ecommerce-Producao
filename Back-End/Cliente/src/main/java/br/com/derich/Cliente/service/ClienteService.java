@@ -150,7 +150,7 @@ public class ClienteService {
             return mapper.toResponseDto(cliente);
     }
 
-    public Cliente getAuthenticatedUser() {
+    private Cliente getAuthenticatedUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         return clienteRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado"));
