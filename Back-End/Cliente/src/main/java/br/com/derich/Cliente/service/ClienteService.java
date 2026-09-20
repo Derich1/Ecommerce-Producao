@@ -174,7 +174,7 @@ public class ClienteService {
 
     public void adicionarProdutoFavorito(String email, String produtoId) {
         Cliente cliente = clienteRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+                .orElseThrow(() -> new UsuarioNaoEncontradoException("Usuário não encontrado"));
 
         cliente.adicionarFavorito(produtoId);
         clienteRepository.save(cliente);
