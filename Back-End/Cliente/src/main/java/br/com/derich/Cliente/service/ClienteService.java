@@ -232,27 +232,7 @@ public class ClienteService {
 
 
         // Corpo completo do e-mail
-        String corpoEmail = String.format(
-                "<!DOCTYPE html>" +
-                        "<html lang='pt-BR'>" +
-                        "<head>" +
-                        "  <meta charset='UTF-8'>" +
-                        "  <meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
-                        "</head>" +
-                        "<body style='font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px;'>" +
-                        "  <div style='max-width: 600px; margin: auto; background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);'>" +
-                        "    <h2 style='color: #0066cc; text-align: center;'>Redefinição de Senha</h2>" +
-                        "    <p style='font-size: 16px; color: #333;'>Você solicitou a redefinição da sua senha. Utilize o código abaixo para continuar com o processo:</p>" +
-                        "    <div style='margin: 20px 0; text-align: center;'>" +
-                        "      <span style='display: inline-block; background-color: #0066cc; color: #fff; font-size: 24px; padding: 12px 24px; border-radius: 8px; letter-spacing: 2px;'>%s</span>" +
-                        "    </div>" +
-                        "    <p style='font-size: 14px; color: #777;'>Se você não solicitou essa alteração, por favor ignore este e-mail.</p>" +
-                        "    <p style='font-size: 14px; color: #777; text-align: center; margin-top: 30px;'>Você Perfumada</p>" +
-                        "  </div>" +
-                        "</body>" +
-                        "</html>",
-                codigo
-        );
+        String corpoEmail = criarCorpoEmail(codigo);
 
         helper.setText(corpoEmail, true);
         emailSender.send(message);
@@ -281,5 +261,29 @@ public class ClienteService {
         }
         cliente.setPassword(passwordEncoder.encode(request.novaSenha()));
         clienteRepository.save(cliente);
+    }
+
+    private String criarCorpoEmail(String codigo){
+        return String.format(
+                "<!DOCTYPE html>" +
+                        "<html lang='pt-BR'>" +
+                        "<head>" +
+                        "  <meta charset='UTF-8'>" +
+                        "  <meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
+                        "</head>" +
+                        "<body style='font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px;'>" +
+                        "  <div style='max-width: 600px; margin: auto; background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);'>" +
+                        "    <h2 style='color: #0066cc; text-align: center;'>Redefinição de Senha</h2>" +
+                        "    <p style='font-size: 16px; color: #333;'>Você solicitou a redefinição da sua senha. Utilize o código abaixo para continuar com o processo:</p>" +
+                        "    <div style='margin: 20px 0; text-align: center;'>" +
+                        "      <span style='display: inline-block; background-color: #0066cc; color: #fff; font-size: 24px; padding: 12px 24px; border-radius: 8px; letter-spacing: 2px;'>%s</span>" +
+                        "    </div>" +
+                        "    <p style='font-size: 14px; color: #777;'>Se você não solicitou essa alteração, por favor ignore este e-mail.</p>" +
+                        "    <p style='font-size: 14px; color: #777; text-align: center; margin-top: 30px;'>Você Perfumada</p>" +
+                        "  </div>" +
+                        "</body>" +
+                        "</html>",
+                codigo
+        );
     }
 }
