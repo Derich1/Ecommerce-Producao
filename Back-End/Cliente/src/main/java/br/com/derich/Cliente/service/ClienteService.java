@@ -241,7 +241,7 @@ public class ClienteService {
         CodigoRecuperacao codigoRecuperacao = codigoRecuperacaoRepository.findByCodigo(validarCodigoRequestDTO.codigo())
                 .orElseThrow(() -> new CodigoNaoEncontradoException("Código não encontrado."));
         if (!validarCodigoRequestDTO.codigo().equals(codigoRecuperacao.getCodigo()) || !validarCodigoRequestDTO.email().equals(codigoRecuperacao.getEmail())) {
-            throw new CodigoIncorretoException("Código incorreto. " + validarCodigoRequestDTO.codigo() + " " + codigoRecuperacao.getCodigo() + " " + validarCodigoRequestDTO.email() + " " + codigoRecuperacao.getEmail());
+            throw new CodigoIncorretoException("Código incorreto.");
         }
         if (codigoRecuperacao.getExpiracao().isBefore(LocalDateTime.now())) {
             throw new CodigoExpiradoException("Código expirado.");
