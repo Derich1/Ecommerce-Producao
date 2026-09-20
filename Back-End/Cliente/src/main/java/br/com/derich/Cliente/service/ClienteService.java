@@ -135,8 +135,7 @@ public class ClienteService {
         return mapper.toClientCreatedResponse(cliente, token);
     }
 
-    public ResponseEntity<?> buscarDadosUsuario(@RequestHeader("Authorization") String token) {
-        try {
+    public ClienteResponseDTO buscarDadosUsuario(@RequestHeader("Authorization") String token) {
             // Removendo o "Bearer " do token
             String jwt = token.substring(7);
 
@@ -148,11 +147,7 @@ public class ClienteService {
                     .orElseThrow(() -> new UsuarioNaoEncontradoException("Usuário não encontrado"));
 
             // Retornar os dados do usuário
-            return ResponseEntity.ok(cliente);
-
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token inválido ou expirado");
-        }
+            return mapper.toResponseDto(cliente);
     }
 
     public Cliente getAuthenticatedUser() {
