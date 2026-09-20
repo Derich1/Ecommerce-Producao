@@ -182,7 +182,7 @@ public class ClienteService {
 
     public void removerProdutoFavorito(String email, String produtoId) {
         Cliente cliente = clienteRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+                .orElseThrow(() -> new UsuarioNaoEncontradoException("Usuário não encontrado"));
 
         cliente.removerFavorito(produtoId);
         clienteRepository.save(cliente);
@@ -190,7 +190,7 @@ public class ClienteService {
 
     public List<ProdutoDTO> listarProdutosFavoritos(String email) {
         Cliente cliente = clienteRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+                .orElseThrow(() -> new UsuarioNaoEncontradoException("Usuário não encontrado"));
 
         Set<String> favoritos = cliente.getFavoritos();
 
