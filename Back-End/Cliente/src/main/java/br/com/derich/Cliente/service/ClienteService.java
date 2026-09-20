@@ -253,7 +253,7 @@ public class ClienteService {
 
     public void resetarSenha(ResetarSenhaRequestDTO request) {
         Cliente cliente = clienteRepository.findByEmail(request.email())
-                .orElseThrow(() -> new RuntimeException("Não foi encontrado nenhum usuário com este email."));
+                .orElseThrow(() -> new UsuarioNaoEncontradoException("Não foi encontrado nenhum usuário com este email."));
         if (!request.novaSenha().equals(request.confirmarNovaSenha())) {
             throw new IllegalArgumentException("As senhas não são idênticas");
         }
