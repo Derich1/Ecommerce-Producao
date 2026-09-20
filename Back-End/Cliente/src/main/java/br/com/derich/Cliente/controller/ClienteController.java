@@ -4,6 +4,7 @@ import br.com.derich.Cliente.dto.*;
 import br.com.derich.Cliente.entity.Cliente;
 import br.com.derich.Cliente.service.ClienteService;
 import br.com.derich.Cliente.service.JwtService;
+import jakarta.mail.MessagingException;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.UnsupportedEncodingException;
 import java.net.URI;
 import java.util.Collections;
 import java.util.HashMap;
@@ -59,13 +61,13 @@ public class ClienteController {
     }
 
     @PostMapping("/verify-password")
-    public ResponseEntity<?> verificarSenha(@RequestBody SenhaRequestDTO request) {
+    public ResponseEntity<Map<String, Boolean>> verificarSenha(@RequestBody SenhaRequestDTO request) {
         boolean isValid = clienteService.verifyPassword(request.senhaAtual());
         return ResponseEntity.ok(Collections.singletonMap("valid", isValid));
     }
 
     @PostMapping("/change-password")
-    public ResponseEntity<?> alterarSenha(@RequestBody MudarSenhaRequestDTO request) {
+    public ResponseEntity<Map<String, String>> alterarSenha(@RequestBody MudarSenhaRequestDTO request) {
         boolean changed = clienteService.changePassword(request.senhaNova());
         if (changed) {
             return ResponseEntity.ok(Collections.singletonMap("message", "Senha alterada com sucesso!"));
@@ -74,33 +76,28 @@ public class ClienteController {
     }
 
     @PostMapping("/favoritos")
-    public ResponseEntity<?> adicionarProdutoFavorito(@RequestBody FavoritoRequestDTO favoritoRequest) {
+    public ResponseEntity<String> adicionarProdutoFavorito(@RequestBody FavoritoRequestDTO favoritoRequest) {
         clienteService.adicionarProdutoFavorito(favoritoRequest.email(), favoritoRequest.produtoId());
         return ResponseEntity.ok("Produto adicionado aos favoritos!");
     }
 
     @DeleteMapping("/favoritos")
-    public ResponseEntity<?> removerFavorito(@RequestBody FavoritoRequestDTO favoritoRequest) {
+    public ResponseEntity<String> removerFavorito(@RequestBody FavoritoRequestDTO favoritoRequest) {
         clienteService.removerProdutoFavorito(favoritoRequest.email(), favoritoRequest.produtoId());
         return ResponseEntity.ok("Produto removido dos favoritos");
     }
 
     @GetMapping("/favoritos")
-    public ResponseEntity<?> listarFavoritos(@RequestHeader("Authorization") String token) {
-        try {// Removendo "Bearer " do token
-            String jwt = token.substring(7);
-            logger.info("Token recebido: {}", token);
-            // Extrai o e-mail do usuário autenticado
-            String email = jwtService.extractEmail(jwt);
+    public ResponseEntity<List<ProdutoDTO>> listarFavoritos(@RequestHeader("Authorization") String token) {
+        String jwt = token.substring(7);
+        logger.info("Token recebido: {}", token);
+        // Extrai o e-mail do usuário autenticado
+        String email = jwtService.extractEmail(jwt);
 
-            // Busca os favoritos do usuário autenticado
-            List<ProdutoDTO> favoritos = clienteService.listarProdutosFavoritos(email);
+        // Busca os favoritos do usuário autenticado
+        List<ProdutoDTO> favoritos = clienteService.listarProdutosFavoritos(email);
 
-            return ResponseEntity.ok(favoritos);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
-        }
+        return ResponseEntity.ok(favoritos);
     }
 
     @PostMapping("/admin/criar-admin")
@@ -110,39 +107,21 @@ public class ClienteController {
         return ResponseEntity.created(URI.create("/clientes/" + admin.getId())).body(admin);
     }
 
-
     @PostMapping("/esqueceuSenha")
-    public ResponseEntity<String> esqueceuSenha(@RequestBody EmailDTO email){
-        try {
-            clienteService.esqueceuSenha(email);
-            return ResponseEntity.ok("Código enviado com sucesso. Verifique seu e-mail.");
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(ex.getMessage());
-        } catch (Exception ex) {
-            logger.error("Erro ao enviar código de recuperação", ex);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Erro ao processar a requisição" + ex.getMessage());
-        }
+    public ResponseEntity<String> esqueceuSenha(@RequestBody EmailDTO email) throws MessagingException, UnsupportedEncodingException {
+        clienteService.esqueceuSenha(email);
+        return ResponseEntity.ok("Código enviado com sucesso. Verifique seu e-mail.");
     }
 
     @PostMapping("/validarCodigo")
-    public ResponseEntity<?> validarCodigoEsqueceuSenha(@RequestBody ValidarCodigoRequestDTO validarCodigoRequestDTO){
-        try {
-            clienteService.validarCodigoEsqueceuSenha(validarCodigoRequestDTO);
-            return ResponseEntity.ok("Código correto, pode alterar sua senha");
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+    public ResponseEntity<String> validarCodigoEsqueceuSenha(@RequestBody ValidarCodigoRequestDTO validarCodigoRequestDTO) {
+        clienteService.validarCodigoEsqueceuSenha(validarCodigoRequestDTO);
+        return ResponseEntity.ok("Código correto, pode alterar sua senha");
     }
 
     @PostMapping("/reset-password")
-    public ResponseEntity<?> resetarSenha(@RequestBody ResetarSenhaRequestDTO request) {
-        try {
-            clienteService.resetarSenha(request);
-            return ResponseEntity.ok("Senha alterada com sucesso!");
-        } catch (IllegalArgumentException exception) {
-            return ResponseEntity.badRequest().body(exception.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Ocorreu um erro ao tentar resetar sua senha" + e.getMessage());
-        }
+    public ResponseEntity<String> resetarSenha(@RequestBody ResetarSenhaRequestDTO request) {
+        clienteService.resetarSenha(request);
+        return ResponseEntity.ok("Senha alterada com sucesso!");
     }
 }
