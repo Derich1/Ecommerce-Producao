@@ -3,9 +3,7 @@ package br.com.derich.Cliente.service;
 import br.com.derich.Cliente.dto.*;
 import br.com.derich.Cliente.entity.Cliente;
 import br.com.derich.Cliente.entity.CodigoRecuperacao;
-import br.com.derich.Cliente.exceptions.EmailCadastradoException;
-import br.com.derich.Cliente.exceptions.SenhaIncorretaException;
-import br.com.derich.Cliente.exceptions.UsuarioNaoEncontradoException;
+import br.com.derich.Cliente.exceptions.*;
 import br.com.derich.Cliente.mapper.ClienteMapper;
 import br.com.derich.Cliente.repository.IClienteRepository;
 import br.com.derich.Cliente.repository.ICodigoRecuperacaoRepository;
@@ -241,15 +239,15 @@ public class ClienteService {
 
     public void validarCodigoEsqueceuSenha(ValidarCodigoRequestDTO validarCodigoRequestDTO) {
         CodigoRecuperacao codigoRecuperacao = codigoRecuperacaoRepository.findByCodigo(validarCodigoRequestDTO.codigo())
-                .orElseThrow(() -> new RuntimeException("Código não encontrado."));
+                .orElseThrow(() -> new CodigoNaoEncontradoException("Código não encontrado."));
         if (!validarCodigoRequestDTO.codigo().equals(codigoRecuperacao.getCodigo()) || !validarCodigoRequestDTO.email().equals(codigoRecuperacao.getEmail())) {
-            throw new RuntimeException("Código incorreto. " + validarCodigoRequestDTO.codigo() + " " + codigoRecuperacao.getCodigo() + " " + validarCodigoRequestDTO.email() + " " + codigoRecuperacao.getEmail());
+            throw new CodigoIncorretoException("Código incorreto. " + validarCodigoRequestDTO.codigo() + " " + codigoRecuperacao.getCodigo() + " " + validarCodigoRequestDTO.email() + " " + codigoRecuperacao.getEmail());
         }
         if (codigoRecuperacao.getExpiracao().isBefore(LocalDateTime.now())) {
-            throw new RuntimeException("Código expirado.");
+            throw new CodigoExpiradoException("Código expirado.");
         }
         if (codigoRecuperacao.getUsado()) {
-            throw new RuntimeException("Você já utilizou este código");
+            throw new CodigoJaUtilizadoException("Você já utilizou este código");
         }
     }
 
