@@ -54,8 +54,8 @@ public class ClienteController {
     }
 
     @GetMapping("/perfil")
-    public ResponseEntity<?> buscarDadosUsuario(@RequestHeader("Authorization") String token) {
-        return clienteService.buscarDadosUsuario(token);
+    public ResponseEntity<ClienteResponseDTO> buscarDadosUsuario(@RequestHeader("Authorization") String token) {
+        return ResponseEntity.ok(clienteService.buscarDadosUsuario(token));
     }
 
     @PostMapping("/verify-password")
