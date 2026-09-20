@@ -119,7 +119,7 @@ public class ClienteService {
                 cliente.getDatanascimento());
     }
 
-    public ClientCreatedResponseDto cadastrarCliente(ClienteRequestDTO data){
+    public ClientCreatedResponseDto cadastrarCliente(ClienteRequestDTO data) {
 
         if (clienteRepository.findByEmail(data.email()).isPresent()) {
             throw new EmailCadastradoException("E-mail já cadastrado.");
@@ -136,18 +136,18 @@ public class ClienteService {
     }
 
     public ClienteResponseDTO buscarDadosUsuario(@RequestHeader("Authorization") String token) {
-            // Removendo o "Bearer " do token
-            String jwt = token.substring(7);
+        // Removendo o "Bearer " do token
+        String jwt = token.substring(7);
 
-            // Extrair o email do token
-            String email = jwtService.extractEmail(jwt);
+        // Extrair o email do token
+        String email = jwtService.extractEmail(jwt);
 
-            // Buscar o usuário no banco de dados
-            Cliente cliente = clienteRepository.findByEmail(email)
-                    .orElseThrow(() -> new UsuarioNaoEncontradoException("Usuário não encontrado"));
+        // Buscar o usuário no banco de dados
+        Cliente cliente = clienteRepository.findByEmail(email)
+                .orElseThrow(() -> new UsuarioNaoEncontradoException("Usuário não encontrado"));
 
-            // Retornar os dados do usuário
-            return mapper.toResponseDto(cliente);
+        // Retornar os dados do usuário
+        return mapper.toResponseDto(cliente);
     }
 
     private Cliente getAuthenticatedUser() {
@@ -212,70 +212,63 @@ public class ClienteService {
         return clienteRepository.save(admin);
     }
 
-    public void esqueceuSenha(EmailDTO email){
-        try {
-            if (!email.email().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
-                throw new IllegalArgumentException("Email inválido");
-            }
-            String codigo = utilService.gerarCodigo();
-            CodigoRecuperacao codigoRecuperacao = new CodigoRecuperacao(
-                    email.email(),
-                    LocalDateTime.now().plusMinutes(10),
-                    codigo,
-                    LocalDateTime.now(),
-                    false);
-
-            MimeMessage message = emailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom("derich.rosario22@gmail.com", "Você Perfumada");
-            helper.setTo(email.email());
-            helper.setSubject("Redefinir senha do usuário");
-
-
-
-            // Corpo completo do e-mail
-            String corpoEmail = String.format(
-                    "<!DOCTYPE html>" +
-                            "<html lang='pt-BR'>" +
-                            "<head>" +
-                            "  <meta charset='UTF-8'>" +
-                            "  <meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
-                            "</head>" +
-                            "<body style='font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px;'>" +
-                            "  <div style='max-width: 600px; margin: auto; background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);'>" +
-                            "    <h2 style='color: #0066cc; text-align: center;'>Redefinição de Senha</h2>" +
-                            "    <p style='font-size: 16px; color: #333;'>Você solicitou a redefinição da sua senha. Utilize o código abaixo para continuar com o processo:</p>" +
-                            "    <div style='margin: 20px 0; text-align: center;'>" +
-                            "      <span style='display: inline-block; background-color: #0066cc; color: #fff; font-size: 24px; padding: 12px 24px; border-radius: 8px; letter-spacing: 2px;'>%s</span>" +
-                            "    </div>" +
-                            "    <p style='font-size: 14px; color: #777;'>Se você não solicitou essa alteração, por favor ignore este e-mail.</p>" +
-                            "    <p style='font-size: 14px; color: #777; text-align: center; margin-top: 30px;'>Você Perfumada</p>" +
-                            "  </div>" +
-                            "</body>" +
-                            "</html>",
-                    codigo
-            );
-
-            helper.setText(corpoEmail, true);
-            emailSender.send(message);
-            codigoRecuperacaoRepository.save(codigoRecuperacao);
-        } catch (MessagingException e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Erro ao enviar e-mail: " + e.getMessage());
-        } catch (UnsupportedEncodingException e) {
-            throw new RuntimeException(e);
+    public void esqueceuSenha(EmailDTO email) throws MessagingException, UnsupportedEncodingException {
+        if (!email.email().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new IllegalArgumentException("Email inválido");
         }
+        String codigo = utilService.gerarCodigo();
+        CodigoRecuperacao codigoRecuperacao = new CodigoRecuperacao(
+                email.email(),
+                LocalDateTime.now().plusMinutes(10),
+                codigo,
+                LocalDateTime.now(),
+                false);
+
+        MimeMessage message = emailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+        helper.setFrom("derich.rosario22@gmail.com", "Você Perfumada");
+        helper.setTo(email.email());
+        helper.setSubject("Redefinir senha do usuário");
+
+
+        // Corpo completo do e-mail
+        String corpoEmail = String.format(
+                "<!DOCTYPE html>" +
+                        "<html lang='pt-BR'>" +
+                        "<head>" +
+                        "  <meta charset='UTF-8'>" +
+                        "  <meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
+                        "</head>" +
+                        "<body style='font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px;'>" +
+                        "  <div style='max-width: 600px; margin: auto; background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);'>" +
+                        "    <h2 style='color: #0066cc; text-align: center;'>Redefinição de Senha</h2>" +
+                        "    <p style='font-size: 16px; color: #333;'>Você solicitou a redefinição da sua senha. Utilize o código abaixo para continuar com o processo:</p>" +
+                        "    <div style='margin: 20px 0; text-align: center;'>" +
+                        "      <span style='display: inline-block; background-color: #0066cc; color: #fff; font-size: 24px; padding: 12px 24px; border-radius: 8px; letter-spacing: 2px;'>%s</span>" +
+                        "    </div>" +
+                        "    <p style='font-size: 14px; color: #777;'>Se você não solicitou essa alteração, por favor ignore este e-mail.</p>" +
+                        "    <p style='font-size: 14px; color: #777; text-align: center; margin-top: 30px;'>Você Perfumada</p>" +
+                        "  </div>" +
+                        "</body>" +
+                        "</html>",
+                codigo
+        );
+
+        helper.setText(corpoEmail, true);
+        emailSender.send(message);
+        codigoRecuperacaoRepository.save(codigoRecuperacao);
     }
 
     public void validarCodigoEsqueceuSenha(ValidarCodigoRequestDTO validarCodigoRequestDTO) {
         CodigoRecuperacao codigoRecuperacao = codigoRecuperacaoRepository.findByCodigo(validarCodigoRequestDTO.codigo())
                 .orElseThrow(() -> new RuntimeException("Código não encontrado."));
-        if (!validarCodigoRequestDTO.codigo().equals(codigoRecuperacao.getCodigo()) || !validarCodigoRequestDTO.email().equals(codigoRecuperacao.getEmail())){
+        if (!validarCodigoRequestDTO.codigo().equals(codigoRecuperacao.getCodigo()) || !validarCodigoRequestDTO.email().equals(codigoRecuperacao.getEmail())) {
             throw new RuntimeException("Código incorreto. " + validarCodigoRequestDTO.codigo() + " " + codigoRecuperacao.getCodigo() + " " + validarCodigoRequestDTO.email() + " " + codigoRecuperacao.getEmail());
         }
-        if (codigoRecuperacao.getExpiracao().isBefore(LocalDateTime.now())){
+        if (codigoRecuperacao.getExpiracao().isBefore(LocalDateTime.now())) {
             throw new RuntimeException("Código expirado.");
         }
-        if (codigoRecuperacao.getUsado()){
+        if (codigoRecuperacao.getUsado()) {
             throw new RuntimeException("Você já utilizou este código");
         }
     }
@@ -283,7 +276,7 @@ public class ClienteService {
     public void resetarSenha(ResetarSenhaRequestDTO request) {
         Cliente cliente = clienteRepository.findByEmail(request.email())
                 .orElseThrow(() -> new RuntimeException("Não foi encontrado nenhum usuário com este email."));
-        if (!request.novaSenha().equals(request.confirmarNovaSenha())){
+        if (!request.novaSenha().equals(request.confirmarNovaSenha())) {
             throw new IllegalArgumentException("As senhas não são idênticas");
         }
         cliente.setPassword(passwordEncoder.encode(request.novaSenha()));
